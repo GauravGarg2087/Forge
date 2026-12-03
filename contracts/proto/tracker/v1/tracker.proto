@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package forge.tracker.v1;
+
+option go_package = "forge/contracts/proto/tracker/v1;trackerv1";
+
+// A project represents something IMG builds or maintains.
+message Project {
+  string id = 1;
+  string name = 2;
+  string key = 3;
+  string description = 4;
+  string lead_id = 5;
+  bool is_active = 6;
+}
+
+// A task is a unit of work within a project.
+message Task {
+  string id = 1;
+  string project_id = 2;
+  string task_key = 3;
+  string title = 4;
+  string description = 5;
+  string status = 6;
+  string priority = 7;
+  string assignee_id = 8;
+  string reviewer_id = 9;
+}
+
+// Create a new task.
+message CreateTaskRequest {
+  string project_id = 1;
+  string title = 2;
+  string description = 3;
+  string priority = 4;
+  string assignee_id = 5;
+}
+
+message CreateTaskResponse {
+  Task task = 1;
+}
+
+// Retrieve tasks from a project.
+message ListTasksRequest {
+  string project_id = 1;
+}
+
+message ListTasksResponse {
+  repeated Task tasks = 1;
+}
+
+// Retrieve one task.
+message GetTaskRequest {
+  string task_id = 1;
+}
+
+message GetTaskResponse {
+  Task task = 1;
+}
+
+// Update task details.
+message UpdateTaskRequest {
+  string task_id = 1;
+  string title = 2;
+  string description = 3;
+  string status = 4;
+  string priority = 5;
+  string assignee_id = 6;
+}
+
+message UpdateTaskResponse {
+  Task task = 1;
+}
+
+// Tracker owns projects and tasks.
+service TrackerService {
+  rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
+
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+
+  rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
+
+  rpc UpdateTask(UpdateTaskRequest) returns (UpdateTaskResponse);
+}

@@ -1,0 +1,23 @@
+# Go
+/services/gateway/gateway
+/identity
+*.exe
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+
+# Java / Maven
+target/
+*.class
+
+# Environment variables
+.env
+.env.*
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store

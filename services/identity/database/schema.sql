@@ -1,0 +1,17 @@
+CREATE TABLE IF NOT EXISTS members (
+    id VARCHAR(100) PRIMARY KEY,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    avatar_url TEXT DEFAULT '',
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS member_roles (
+    id BIGSERIAL PRIMARY KEY,
+    member_id VARCHAR(100) NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    role VARCHAR(50) NOT NULL,
+    project_id VARCHAR(100) DEFAULT '',
+    UNIQUE (member_id, role, project_id)
+);
+

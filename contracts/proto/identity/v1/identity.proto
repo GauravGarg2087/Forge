@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package forge.identity.v1;
+
+option go_package = "forge/contracts/proto/identity/v1;identityv1";
+
+// A member is a person registered with IMG Forge.
+message Member {
+  string id = 1;
+  string email = 2;
+  string name = 3;
+  string avatar_url = 4;
+  bool is_active = 5;
+}
+
+// Roles define what a member can do in Forge.
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_ADMIN = 1;
+  ROLE_MENTOR = 2;
+  ROLE_DEVELOPER = 3;
+}
+
+// A role can apply to the whole platform or to a specific project.
+message MemberRole {
+  string member_id = 1;
+  Role role = 2;
+  string project_id = 3;
+}
+
+// Request to retrieve a member by ID.
+message GetMemberRequest {
+  string member_id = 1;
+}
+
+message GetMemberResponse {
+  Member member = 1;
+}
+
+// Request to validate an internal authentication token.
+message ValidateTokenRequest {
+  string token = 1;
+}
+
+message ValidateTokenResponse {
+  bool valid = 1;
+  Member member = 2;
+  repeated MemberRole roles = 3;
+}
+
+// Identity is the only service that owns member information.
+service IdentityService {
+  rpc GetMember(GetMemberRequest) returns (GetMemberResponse);
+
+  rpc ValidateToken(ValidateTokenRequest)
+      returns (ValidateTokenResponse);
+}
+
