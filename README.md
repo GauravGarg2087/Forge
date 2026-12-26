@@ -24,6 +24,8 @@ Each service manages its own data and communicates through well-defined APIs and
 
 Project architecture, database design, API contracts and other technical documentation can be found in the `docs/` directory.
 
+- MCP service and AI code review: [services/mcp/README.md](services/mcp/README.md)
+
 ## Status
 
 Currently under development.
