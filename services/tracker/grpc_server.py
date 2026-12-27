@@ -116,7 +116,19 @@ class TrackerService(tracker_pb2_grpc.TrackerServiceServicer):
             context.abort(grpc.StatusCode.NOT_FOUND, "Task not found")
         except Exception as error:
             context.abort(grpc.StatusCode.INTERNAL, str(error))
+    def DeleteTask(self, request, context):
+        try:
+            task = Task.objects.get(id=request.task_id)
+            task.delete()
 
+            return tracker_pb2.DeleteTaskResponse(
+                success=True
+            )
+
+        except Task.DoesNotExist:
+            context.abort(grpc.StatusCode.NOT_FOUND, "Task not found")
+        except Exception as error:
+            context.abort(grpc.StatusCode.INTERNAL, str(error))
 
 def serve():
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))

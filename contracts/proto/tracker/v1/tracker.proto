@@ -71,6 +71,14 @@ message UpdateTaskRequest {
 message UpdateTaskResponse {
   Task task = 1;
 }
+// Delete an existing task.
+message DeleteTaskRequest {
+  string task_id = 1;
+}
+
+message DeleteTaskResponse {
+  bool success = 1;
+}
 
 // Tracker owns projects and tasks.
 service TrackerService {
@@ -81,4 +89,5 @@ service TrackerService {
   rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
 
   rpc UpdateTask(UpdateTaskRequest) returns (UpdateTaskResponse);
+  rpc DeleteTask(DeleteTaskRequest) returns (DeleteTaskResponse);
 }

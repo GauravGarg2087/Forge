@@ -55,6 +55,11 @@ class TrackerServiceStub(object):
                 request_serializer=tracker_dot_v1_dot_tracker__pb2.UpdateTaskRequest.SerializeToString,
                 response_deserializer=tracker_dot_v1_dot_tracker__pb2.UpdateTaskResponse.FromString,
                 _registered_method=True)
+        self.DeleteTask = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/DeleteTask',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.DeleteTaskRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.DeleteTaskResponse.FromString,
+                _registered_method=True)
 
 
 class TrackerServiceServicer(object):
@@ -85,6 +90,12 @@ class TrackerServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def DeleteTask(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_TrackerServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -107,6 +118,11 @@ def add_TrackerServiceServicer_to_server(servicer, server):
                     servicer.UpdateTask,
                     request_deserializer=tracker_dot_v1_dot_tracker__pb2.UpdateTaskRequest.FromString,
                     response_serializer=tracker_dot_v1_dot_tracker__pb2.UpdateTaskResponse.SerializeToString,
+            ),
+            'DeleteTask': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteTask,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.DeleteTaskRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.DeleteTaskResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -218,6 +234,33 @@ class TrackerService(object):
             '/forge.tracker.v1.TrackerService/UpdateTask',
             tracker_dot_v1_dot_tracker__pb2.UpdateTaskRequest.SerializeToString,
             tracker_dot_v1_dot_tracker__pb2.UpdateTaskResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DeleteTask(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/DeleteTask',
+            tracker_dot_v1_dot_tracker__pb2.DeleteTaskRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.DeleteTaskResponse.FromString,
             options,
             channel_credentials,
             insecure,

@@ -26,6 +26,13 @@ type CreateTaskRequest struct {
 	Priority    string `json:"priority"`
 	AssigneeID  string `json:"assignee_id"`
 }
+type UpdateTaskRequest struct {
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Status      string `json:"status"`
+	Priority    string `json:"priority"`
+	AssigneeID  string `json:"assignee_id"`
+}
 
 func main() {
 	identityConn, err := grpc.NewClient(
@@ -53,7 +60,10 @@ func main() {
 
 	http.HandleFunc("/health", gateway.healthHandler)
 	http.Handle("/tasks", gateway.authMiddleware(http.HandlerFunc(gateway.tasksHandler)))
-
+	http.Handle(
+		"/tasks/",
+		gateway.authMiddleware(http.HandlerFunc(gateway.taskByIDHandler)),
+	)
 	log.Println("API Gateway is running on port 8080")
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }
@@ -135,10 +145,14 @@ func (g *Gateway) listTasks(w http.ResponseWriter, r *http.Request) {
 
 	for _, task := range response.GetTasks() {
 		tasks = append(tasks, map[string]string{
-			"id":       task.GetId(),
-			"task_key": task.GetTaskKey(),
-			"title":    task.GetTitle(),
-			"status":   task.GetStatus(),
+			"id":          task.GetId(),
+			"project_id":  task.GetProjectId(),
+			"task_key":    task.GetTaskKey(),
+			"title":       task.GetTitle(),
+			"description": task.GetDescription(),
+			"status":      task.GetStatus(),
+			"priority":    task.GetPriority(),
+			"assignee_id": task.GetAssigneeId(),
 		})
 	}
 
@@ -181,9 +195,96 @@ func (g *Gateway) createTask(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 
 	json.NewEncoder(w).Encode(map[string]string{
-		"id":       task.GetId(),
-		"task_key": task.GetTaskKey(),
-		"title":    task.GetTitle(),
-		"status":   task.GetStatus(),
+		"id":          task.GetId(),
+		"project_id":  task.GetProjectId(),
+		"task_key":    task.GetTaskKey(),
+		"title":       task.GetTitle(),
+		"description": task.GetDescription(),
+		"status":      task.GetStatus(),
+		"priority":    task.GetPriority(),
+		"assignee_id": task.GetAssigneeId(),
+	})
+}
+func (g *Gateway) taskByIDHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPatch && r.Method != http.MethodDelete {
+		w.Header().Set("Allow", "PATCH, DELETE")
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	taskID := strings.TrimPrefix(r.URL.Path, "/tasks/")
+
+	if taskID == "" || strings.Contains(taskID, "/") {
+		http.Error(w, "Invalid task ID", http.StatusBadRequest)
+		return
+	}
+	if r.Method == http.MethodDelete {
+		response, err := g.trackerClient.DeleteTask(
+			r.Context(),
+			&trackerv1.DeleteTaskRequest{
+				TaskId: taskID,
+			},
+		)
+
+		if err != nil {
+			http.Error(w, "Could not delete task: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		if !response.GetSuccess() {
+			http.Error(w, "Could not delete task", http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+
+	var request UpdateTaskRequest
+
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		return
+	}
+
+	if request.Title == "" &&
+		request.Description == "" &&
+		request.Status == "" &&
+		request.Priority == "" &&
+		request.AssigneeID == "" {
+		http.Error(w, "At least one field is required", http.StatusBadRequest)
+		return
+	}
+
+	response, err := g.trackerClient.UpdateTask(
+		r.Context(),
+		&trackerv1.UpdateTaskRequest{
+			TaskId:      taskID,
+			Title:       request.Title,
+			Description: request.Description,
+			Status:      request.Status,
+			Priority:    request.Priority,
+			AssigneeId:  request.AssigneeID,
+		},
+	)
+
+	if err != nil {
+		http.Error(w, "Could not update task: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	task := response.GetTask()
+
+	w.Header().Set("Content-Type", "application/json")
+
+	json.NewEncoder(w).Encode(map[string]string{
+		"id":          task.GetId(),
+		"project_id":  task.GetProjectId(),
+		"task_key":    task.GetTaskKey(),
+		"title":       task.GetTitle(),
+		"description": task.GetDescription(),
+		"status":      task.GetStatus(),
+		"priority":    task.GetPriority(),
+		"assignee_id": task.GetAssigneeId(),
 	})
 }
