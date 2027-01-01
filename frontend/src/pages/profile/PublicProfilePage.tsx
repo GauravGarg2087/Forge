@@ -19,6 +19,6 @@ export default function PublicProfilePage() {
 
   return <div className="page-content profile-page"><div className="page-intro"><div><span className="eyebrow">FORGE MEMBER</span><h1>Profile</h1></div></div>
     {error && <p className="auth-error" role="alert">{error}</p>}
-    {profile && <section className="profile-card"><div className="profile-heading"><div className="profile-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : profile.name.slice(0, 1).toUpperCase()}</div><div><h2>{profile.name}</h2><span>{profile.id}</span></div></div><p>{profile.bio || 'This member has not added an about section.'}</p></section>}
+    {profile && <section className="profile-card"><div className="profile-heading"><div><h2>{profile.name}</h2><span>{profile.id}</span></div></div><p>{profile.bio || 'This member has not added an about section.'}</p></section>}
   </div>
 }

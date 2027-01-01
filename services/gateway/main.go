@@ -321,7 +321,7 @@ func (g *Gateway) projectByIDHandler(w http.ResponseWriter, r *http.Request) {
 		g.projectIntegrationHandler(w, r, parts[0])
 		return
 	}
-	if len(parts) == 2 && parts[1] == "members" {
+	if len(parts) == 2 && parts[1] == "memberships" {
 		g.projectMembershipHandler(w, r, parts[0])
 		return
 	}
@@ -484,13 +484,15 @@ func (g *Gateway) createTask(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid task title or priority", http.StatusBadRequest)
 		return
 	}
-	if !canCreateTasks(r) {
-		http.Error(w, "Task creation is disabled for workspace members", http.StatusForbidden)
-		return
-	}
 	project, err := g.trackerClient.GetProject(r.Context(), &trackerv1.GetProjectRequest{ProjectId: request.ProjectID, WorkspaceId: workspaceIDFromRequest(r)})
 	if err != nil || project.GetProject().GetWorkspaceId() != workspaceIDFromRequest(r) {
 		http.Error(w, "Project not found in this workspace", http.StatusNotFound)
+		return
+	}
+	projectAdmin := g.isProjectAdmin(r, request.ProjectID)
+	workspaceRole, _ := r.Context().Value("workspace_role").(string)
+	if workspaceRole != "ADMIN" && !projectAdmin && !canCreateTasks(r) {
+		http.Error(w, "Task creation is disabled for workspace members", http.StatusForbidden)
 		return
 	}
 	if !g.memberInWorkspace(r.Context(), workspaceIDFromRequest(r), request.AssigneeID) {
@@ -1081,10 +1083,6 @@ func (g *Gateway) isProjectAdmin(r *http.Request, projectID string) bool {
 
 func (g *Gateway) projectMembershipHandler(w http.ResponseWriter, r *http.Request, projectID string) {
 	if r.Method == http.MethodGet {
-		if !g.isProjectAdmin(r, projectID) {
-			http.Error(w, "Project administrator permission required", http.StatusForbidden)
-			return
-		}
 		response, err := g.trackerClient.ListProjectMemberships(r.Context(), &trackerv1.ListProjectMembershipsRequest{ProjectId: projectID, WorkspaceId: workspaceIDFromRequest(r)})
 		if err != nil {
 			http.Error(w, "Could not load project memberships", http.StatusNotFound)
@@ -1099,8 +1097,9 @@ func (g *Gateway) projectMembershipHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if r.Method == http.MethodPut || r.Method == http.MethodDelete {
-		if !g.isProjectAdmin(r, projectID) {
-			http.Error(w, "Project administrator permission required", http.StatusForbidden)
+		workspaceRole, _ := r.Context().Value("workspace_role").(string)
+		if workspaceRole != "ADMIN" {
+			http.Error(w, "Workspace administrator permission required", http.StatusForbidden)
 			return
 		}
 		var input struct {

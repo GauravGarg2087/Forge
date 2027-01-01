@@ -61,6 +61,11 @@ function ProjectsPage() {
   const [groqApiKey, setGroqApiKey] = useState('')
   const [groqModel, setGroqModel] = useState('openai/gpt-oss-20b')
   const [integrationAiEnabled, setIntegrationAiEnabled] = useState(false)
+  const [workspaceRole, setWorkspaceRole] = useState<'ADMIN' | 'MEMBER'>('MEMBER')
+  const [workspaceMembers, setWorkspaceMembers] = useState<{ id: string; name: string; email: string; role: 'ADMIN' | 'MEMBER' }[]>([])
+  const [memberships, setMemberships] = useState<{ member_id: string; role: string; joined_at: string }[]>([])
+  const [selectedAdminMemberId, setSelectedAdminMemberId] = useState('')
+  const [membershipError, setMembershipError] = useState('')
 
   async function loadData() {
     setLoading(true)
@@ -84,6 +89,7 @@ function ProjectsPage() {
         ])
         setProject(projectData)
         setTasks(Array.isArray(taskData.tasks) ? taskData.tasks : [])
+        void loadMemberships(projectId)
         void loadIntegration(projectId)
       } else {
         const response = await apiFetch('/projects')
@@ -107,6 +113,34 @@ function ProjectsPage() {
     setIntegration(data)
     setGroqModel(data.groq_model)
     setIntegrationAiEnabled(data.ai_enabled)
+  }
+
+  async function loadMemberships(projectId: string) {
+    setMembershipError('')
+    try {
+      const workspaceId = localStorage.getItem('forge.workspaceId')
+      if (!workspaceId) return
+      const [workspaceResponse, memberResponse, membershipResponse] = await Promise.all([
+        apiFetch('/workspaces'),
+        apiFetch(`/workspaces/${encodeURIComponent(workspaceId)}/members`),
+        apiFetch(`/projects/${encodeURIComponent(projectId)}/memberships`),
+      ])
+      if (workspaceResponse.ok) {
+        const data = await workspaceResponse.json() as { workspaces: { id: string; role: 'ADMIN' | 'MEMBER' }[] }
+        setWorkspaceRole(data.workspaces.find((workspace) => workspace.id === workspaceId)?.role ?? 'MEMBER')
+      }
+      if (memberResponse.ok) {
+        const data = await memberResponse.json() as { members: typeof workspaceMembers }
+        setWorkspaceMembers(Array.isArray(data.members) ? data.members : [])
+      }
+      if (!membershipResponse.ok) {
+        throw new Error((await membershipResponse.text()) || 'Unable to load project administrators.')
+      }
+      const data = await membershipResponse.json() as { memberships: typeof memberships }
+      setMemberships(Array.isArray(data.memberships) ? data.memberships : [])
+    } catch (reason) {
+      setMembershipError(reason instanceof Error ? reason.message : 'Unable to load project administrators.')
+    }
   }
 
   useEffect(() => {
@@ -231,6 +265,28 @@ function ProjectsPage() {
     } finally { setIntegrationSaving(false) }
   }
 
+  async function setProjectAdmin(memberId: string, role: 'PROJECT_ADMIN' | 'NONE') {
+    if (!projectId || !memberId) return
+    setMembershipError('')
+    try {
+      const membershipUrl = role === 'NONE'
+        ? `/projects/${encodeURIComponent(projectId)}/memberships?member_id=${encodeURIComponent(memberId)}`
+        : `/projects/${encodeURIComponent(projectId)}/memberships`
+      const response = await apiFetch(membershipUrl, {
+        method: role === 'NONE' ? 'DELETE' : 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: role === 'NONE' ? undefined : JSON.stringify({ member_id: memberId, role }),
+      })
+      if (!response.ok) {
+        throw new Error((await response.text()) || 'Could not update project administrator.')
+      }
+      setSelectedAdminMemberId('')
+      await loadMemberships(projectId)
+    } catch (reason) {
+      setMembershipError(reason instanceof Error ? reason.message : 'Could not update project administrator.')
+    }
+  }
+
   if (projectId) {
     return (
       <div className="page-content">
@@ -315,6 +371,28 @@ function ProjectsPage() {
               <div className="project-integration-card">
                 <strong>{integration?.github_repository || project.github_repo || 'No GitHub repository configured'}</strong>
                 <p>GitHub token: {integration?.github_token_configured ? 'Configured' : 'Not configured'} · Webhook secret: {integration?.webhook_secret_configured ? 'Configured' : 'Not configured'} · Groq key: {integration?.groq_api_key_configured ? 'Configured' : 'Not configured'}</p>
+              </div>
+            </div>
+
+            <div className="project-membership-section">
+              <div className="project-tasks-heading">
+                <div><h2>Project administrators</h2><span>{memberships.filter((membership) => membership.role === 'PROJECT_ADMIN').length} assigned</span></div>
+              </div>
+              {membershipError && <p className="create-task-error" role="alert">{membershipError}</p>}
+              {workspaceRole === 'ADMIN' && <div className="create-task-form">
+                <label className="field-label" htmlFor="project-admin-member">Appoint workspace member</label>
+                <select id="project-admin-member" className="field-input" value={selectedAdminMemberId} onChange={(event) => setSelectedAdminMemberId(event.target.value)}>
+                  <option value="">Select a member</option>
+                  {workspaceMembers.map((member) => <option key={member.id} value={member.id}>{member.name} · {member.id}</option>)}
+                </select>
+                <Button size="sm" disabled={!selectedAdminMemberId} onClick={() => void setProjectAdmin(selectedAdminMemberId, 'PROJECT_ADMIN')}>Appoint as project admin</Button>
+              </div>}
+              <div className="project-task-list">
+                {memberships.filter((membership) => membership.role === 'PROJECT_ADMIN').map((membership) => {
+                  const member = workspaceMembers.find((item) => item.id === membership.member_id)
+                  return <div className="project-task-row" key={membership.member_id}><strong>{member?.name || 'Workspace member'}</strong><span>{membership.member_id}</span>{workspaceRole === 'ADMIN' && <Button variant="danger" size="sm" onClick={() => void setProjectAdmin(membership.member_id, 'NONE')}>Remove</Button>}</div>
+                })}
+                {!membershipError && memberships.filter((membership) => membership.role === 'PROJECT_ADMIN').length === 0 && <section className="project-state">No project administrators assigned.</section>}
               </div>
             </div>
 

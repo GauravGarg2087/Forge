@@ -40,7 +40,11 @@ type PullRequestReview = {
 
 type TaskDetailsModalProps = {
   task: Task | null
+  accountId: string
+  workspaceRole: 'ADMIN' | 'MEMBER'
   onClose: () => void
+  onUpdated?: (task: Task) => void
+  onDeleted?: (taskId: string) => void
 }
 
 function formatLabel(value: string) {
@@ -60,7 +64,7 @@ function describeActivity(activity: Activity) {
   return changes.length ? `updated ${changes.join(' · ')}` : 'updated this task'
 }
 
-function TaskDetailsModal({ task, onClose }: TaskDetailsModalProps) {
+function TaskDetailsModal({ task, accountId, workspaceRole, onClose, onUpdated, onDeleted }: TaskDetailsModalProps) {
   const [comments, setComments] = useState<Comment[]>([])
   const [activities, setActivities] = useState<Activity[]>([])
   const [reviews, setReviews] = useState<PullRequestReview[]>([])
@@ -71,6 +75,9 @@ function TaskDetailsModal({ task, onClose }: TaskDetailsModalProps) {
   const [prRepository, setPrRepository] = useState('')
   const [prNumber, setPrNumber] = useState('')
   const [prSha, setPrSha] = useState('')
+  const [projectAdmin, setProjectAdmin] = useState(false)
+  const [workspaceMembers, setWorkspaceMembers] = useState<{ id: string; name: string }[]>([])
+  const [reassignMemberId, setReassignMemberId] = useState('')
 
   useEffect(() => {
     if (!task) return
@@ -161,6 +168,8 @@ function TaskDetailsModal({ task, onClose }: TaskDetailsModalProps) {
     try {
       const response = await apiFetch(`/tasks/${task.id}`, { method: 'PATCH', body: JSON.stringify({ status }) })
       if (!response.ok) throw new Error((await response.text()) || 'Could not update task status')
+      const updated = await response.json() as Task
+      onUpdated?.(updated)
       const activityResponse = await apiFetch(`/tasks/${task.id}/activity`)
       if (activityResponse.ok) {
         const data = await activityResponse.json() as { activities: Activity[] }
@@ -170,7 +179,85 @@ function TaskDetailsModal({ task, onClose }: TaskDetailsModalProps) {
     finally { setSending(false) }
   }
 
+  async function reassignTask() {
+    if (!task || !reassignMemberId) return
+    setSending(true); setError('')
+    try {
+      const response = await apiFetch(`/tasks/${task.id}`, { method: 'PATCH', body: JSON.stringify({ assignee_id: reassignMemberId }) })
+      if (!response.ok) throw new Error((await response.text()) || 'Could not reassign task')
+      const updated = await response.json() as Task
+      onUpdated?.(updated); setReassignMemberId('')
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not reassign task') }
+    finally { setSending(false) }
+  }
+
+  async function deleteTask() {
+    if (!task || !window.confirm(`Delete ${task.task_key}? This cannot be undone.`)) return
+    setSending(true); setError('')
+    try {
+      const response = await apiFetch(`/tasks/${task.id}`, { method: 'DELETE' })
+      if (!response.ok) throw new Error((await response.text()) || 'Could not delete task')
+      onDeleted?.(task.id); onClose()
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not delete task') }
+    finally { setSending(false) }
+  }
+
+  useEffect(() => {
+    if (!task) return
+    setProjectAdmin(workspaceRole === 'ADMIN')
+  }, [task, workspaceRole])
+
+  useEffect(() => {
+    if (!task) return
+    const selectedTask = task
+    let active = true
+    async function loadMembers() {
+      try {
+        const response = await apiFetch(`/workspaces/${selectedTask.workspace_id}/members`)
+        if (!response.ok) throw new Error((await response.text()) || 'Unable to load workspace members.')
+        const data = await response.json() as { id: string; name: string }[]
+        if (active) setWorkspaceMembers(data)
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to load workspace members.')
+      }
+    }
+    void loadMembers()
+    return () => { active = false }
+  }, [task])
+
+  useEffect(() => {
+    if (!task) return
+    const selectedTask = task
+    let active = true
+    async function loadProjectMembership() {
+      try {
+        const workspaceId = localStorage.getItem('forge.workspaceId')
+        if (workspaceId) {
+          const [membershipResponse, memberResponse] = await Promise.all([
+            apiFetch(`/projects/${encodeURIComponent(selectedTask.project_id)}/memberships`),
+            apiFetch(`/workspaces/${encodeURIComponent(workspaceId)}/members`),
+          ])
+          if (membershipResponse.ok) {
+            const data = await membershipResponse.json() as { memberships: { member_id: string; role: string }[] }
+            if (active) setProjectAdmin(data.memberships.some((membership) => membership.member_id === accountId && membership.role === 'PROJECT_ADMIN'))
+          }
+          if (memberResponse.ok) {
+            const data = await memberResponse.json() as { members: { id: string; name: string }[] }
+            if (active) setWorkspaceMembers(Array.from(data.members || []))
+          }
+        }
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to load project membership.')
+      }
+    }
+    void loadProjectMembership()
+    return () => { active = false }
+  }, [task, accountId])
+
   if (!task) return null
+
+  const canAdminister = workspaceRole === 'ADMIN' || projectAdmin
+  const isAssignedDeveloper = task.assignee_id === accountId
 
   return (
     <Modal
@@ -243,13 +330,28 @@ function TaskDetailsModal({ task, onClose }: TaskDetailsModalProps) {
         <section className="task-detail-section task-workflow-section">
           <h3>Task workflow</h3>
           <div className="task-workflow-actions">
-            {task.status === 'IN_REVIEW' && <>
-              <Button size="sm" onClick={() => void setTaskStatus('DONE')} disabled={sending}>Approve & Done</Button>
+            {canAdminister && task.status === 'IN_REVIEW' && <>
+              <Button size="sm" onClick={() => void setTaskStatus('DONE')} disabled={sending}>Approve &amp; Done</Button>
               <Button variant="secondary" size="sm" onClick={() => void setTaskStatus('IN_PROGRESS')} disabled={sending}>Reject / Return</Button>
             </>}
-            {(task.status === 'DONE' || task.status === 'CANCELLED') && <Button variant="secondary" size="sm" onClick={() => void setTaskStatus('TODO')} disabled={sending}>Reopen</Button>}
-            {task.status !== 'CANCELLED' && task.status !== 'DONE' && <Button variant="ghost" size="sm" onClick={() => void setTaskStatus('CANCELLED')} disabled={sending}>Close / Cancel</Button>}
+            {canAdminister && (task.status === 'DONE' || task.status === 'CANCELLED') && <Button variant="secondary" size="sm" onClick={() => void setTaskStatus('TODO')} disabled={sending}>Reopen</Button>}
+            {canAdminister && task.status !== 'CANCELLED' && task.status !== 'DONE' && <Button variant="ghost" size="sm" onClick={() => void setTaskStatus('CANCELLED')} disabled={sending}>Close / Cancel</Button>}
+            {isAssignedDeveloper && (task.status === 'BACKLOG' || task.status === 'TODO') && <Button size="sm" onClick={() => void setTaskStatus('IN_PROGRESS')} disabled={sending}>Start task</Button>}
+            {isAssignedDeveloper && task.status === 'IN_PROGRESS' && <>
+              <Button size="sm" onClick={() => void setTaskStatus('IN_REVIEW')} disabled={sending}>Submit for review</Button>
+              <Button variant="secondary" size="sm" onClick={() => void setTaskStatus('BLOCKED')} disabled={sending}>Mark blocked</Button>
+            </>}
+            {isAssignedDeveloper && task.status === 'BLOCKED' && <Button size="sm" onClick={() => void setTaskStatus('IN_PROGRESS')} disabled={sending}>Resume task</Button>}
+            {canAdminister && <>
+              <select className="field-input" aria-label="Reassign task" value={reassignMemberId} onChange={(event) => setReassignMemberId(event.target.value)}>
+                <option value="">Select a member to reassign</option>
+                {workspaceMembers.map((member) => <option key={member.id} value={member.id}>{member.name} · {member.id}</option>)}
+              </select>
+              <Button variant="secondary" size="sm" onClick={() => void reassignTask()} disabled={sending || !reassignMemberId}>Reassign</Button>
+              <Button variant="danger" size="sm" onClick={() => void deleteTask()} disabled={sending}>Delete task</Button>
+            </>}
           </div>
+          <p className="task-workflow-note">Assigned developers may move work to In Progress, In Review, or Blocked. Workspace administrators and project administrators approve, close, reopen, reassign, and delete tasks.</p>
         </section>
       </div>
     </Modal>

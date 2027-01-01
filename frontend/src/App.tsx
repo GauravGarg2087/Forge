@@ -3,7 +3,6 @@ import type { FormEvent } from 'react'
 import {
   Activity,
   CheckSquare,
-  ChevronDown,
   Columns3,
   FolderKanban,
   LayoutDashboard,
@@ -125,7 +124,7 @@ function Sidebar({
               {workspaces.map((workspace) => <option value={workspace.id} key={workspace.id}>{workspace.name}</option>)}
             </select>
           </div>
-          <ChevronDown size={16} />
+          {/* Native select arrow is used for the workspace switcher. */}
         </label>
 
         <div className="nav-section">
@@ -149,17 +148,6 @@ function Sidebar({
         </div>
 
         <div className="sidebar-bottom">
-          <NavLink
-            to="/settings"
-            className={({ isActive }) =>
-              `nav-link ${isActive ? 'nav-link-active' : ''}`
-            }
-            onClick={onClose}
-          >
-            <Settings size={18} strokeWidth={1.8} />
-            <span>Settings</span>
-          </NavLink>
-
           <div className="sidebar-footer">
             <div className="footer-indicator" />
             <NavLink to="/profile" onClick={onClose}>{account.name} · {account.id}</NavLink>
@@ -176,7 +164,7 @@ function PageHeader({ onMenuClick, workspace }: { onMenuClick: () => void; works
   const currentPage =
     navigation.find((item) => item.path === location.pathname)?.label ??
     (location.pathname.startsWith('/projects/') ? 'Projects' : undefined) ??
-    (location.pathname === '/settings' ? 'Settings' : 'Not found')
+    (location.pathname === '/settings' ? 'Settings' : '')
 
   return (
     <header className="topbar">
@@ -189,21 +177,25 @@ function PageHeader({ onMenuClick, workspace }: { onMenuClick: () => void; works
           <Menu size={20} />
         </button>
         <NavLink className="breadcrumb" to="/">{workspace?.name ?? 'Personal home'}</NavLink>
-        <span className="breadcrumb-separator">/</span>
-        <span className="breadcrumb-current">{currentPage}</span>
-      </div>
-
-      <div className="topbar-right">
-        <span className="environment-label">
-          <span className="environment-dot" />
-          Development
-        </span>
+        {currentPage && <><span className="breadcrumb-separator">/</span><span className="breadcrumb-current">{currentPage}</span></>}
       </div>
     </header>
   )
 }
 
 function Overview({ workspace }: { workspace: Workspace | null }) {
+  const [summary, setSummary] = useState({ projects: 0, tasks: 0, review: 0, done: 0 })
+  useEffect(() => {
+    let active = true
+    Promise.all([apiFetch('/projects'), apiFetch('/tasks')]).then(async ([projectResponse, taskResponse]) => {
+      if (!projectResponse.ok || !taskResponse.ok) return
+      const projectData = await projectResponse.json() as { projects: ProjectOption[] }
+      const taskData = await taskResponse.json() as TasksResponse
+      const tasks = Array.isArray(taskData.tasks) ? taskData.tasks : []
+      if (active) setSummary({ projects: projectData.projects?.length ?? 0, tasks: tasks.length, review: tasks.filter((task) => task.status === 'IN_REVIEW').length, done: tasks.filter((task) => task.status === 'DONE').length })
+    }).catch(() => undefined)
+    return () => { active = false }
+  }, [workspace?.id])
   return (
     <div className="page-content">
       <div className="page-intro">
@@ -248,6 +240,39 @@ function Overview({ workspace }: { workspace: Workspace | null }) {
           </NavLink>
         ))}
       </div>
+
+      <section className="workspace-summary">
+        <div className="summary-card">
+          <h3>Projects</h3>
+          <p className="summary-number">{summary.projects}</p>
+          <p className="summary-description">Total number of projects</p>
+        </div>
+
+        <div className="summary-card">
+          <h3>Tasks</h3>
+          <p className="summary-number">{summary.tasks}</p>
+          <p className="summary-description">Total number of tasks</p>
+        </div>
+
+        <div className="summary-card">
+          <h3>In Review</h3>
+          <p className="summary-number">{summary.review}</p>
+          <p className="summary-description">Tasks currently under review</p>
+        </div>
+
+        <div className="summary-card">
+          <h3>Done</h3>
+          <p className="summary-number">{summary.done}</p>
+          <p className="summary-description">Completed tasks</p>
+        </div>
+      </section>
+
+      <section className="stats-grid">
+        <article className="stat-card"><span>Projects</span><strong>{summary.projects}</strong></article>
+        <article className="stat-card"><span>Tasks</span><strong>{summary.tasks}</strong></article>
+        <article className="stat-card"><span>In review</span><strong>{summary.review}</strong></article>
+        <article className="stat-card"><span>Completed</span><strong>{summary.done}</strong></article>
+      </section>
     </div>
   )
 }
@@ -260,7 +285,7 @@ function formatLabel(value: string) {
     .join(' ')
 }
 
-function TasksPage() {
+function TasksPage({ accountId, workspaceRole }: { accountId: string; workspaceRole: 'ADMIN' | 'MEMBER' }) {
   const [searchParams] = useSearchParams()
   const projectFromUrl = searchParams.get('project_id') ?? ''
   const [projects, setProjects] = useState<ProjectOption[]>([])
@@ -296,6 +321,8 @@ function TasksPage() {
   const [deleteError, setDeleteError] = useState('')
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board')
   const [draggingTaskId, setDraggingTaskId] = useState('')
+  const [workspaceMembers, setWorkspaceMembers] = useState<WorkspaceMemberOption[]>([])
+  const [assigneeSearch, setAssigneeSearch] = useState('')
 
   async function loadTasks(projectId = selectedProjectId) {
     setLoading(true)
@@ -363,12 +390,20 @@ function TasksPage() {
     setEditAssigneeId(task.assignee_id)
     setEditDueDate(task.due_date)
     setEditError('')
+
+    const currentMember = workspaceMembers.find((member) => member.id === task.assignee_id)
+    setAssigneeSearch(currentMember ? `${currentMember.name} · ${currentMember.id}` : task.assignee_id)
   }
 
   async function handleEditTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (!editingTask) return
+
+    if (assigneeSearch.trim() && !workspaceMembers.find((member) => member.id === editAssigneeId && `${member.name} · ${member.id}` === assigneeSearch)) {
+      setEditError('Select an existing workspace member as the assignee.')
+      return
+    }
 
     setEditing(true)
     setEditError('')
@@ -456,6 +491,14 @@ function TasksPage() {
       return
     }
 
+    if (assigneeSearch.trim()) {
+      const matchedMember = workspaceMembers.find((member) => member.id === newAssigneeId || `${member.name} · ${member.id}` === assigneeSearch)
+      if (!matchedMember) {
+        setCreateError('Select an existing workspace member as the assignee.')
+        return
+      }
+    }
+
     setCreating(true)
     setCreateError('')
 
@@ -540,7 +583,19 @@ function TasksPage() {
       }
     }
 
+    async function fetchWorkspaceMembers() {
+      const workspaceId = localStorage.getItem('forge.workspaceId')
+      if (workspaceId) {
+        const memberResponse = await apiFetch('/workspaces/' + encodeURIComponent(workspaceId) + '/members')
+        if (memberResponse.ok) {
+          const memberData = await memberResponse.json() as { members: WorkspaceMemberOption[] }
+          if (active) setWorkspaceMembers(Array.isArray(memberData.members) ? memberData.members : [])
+        }
+      }
+    }
+
     void fetchInitialTasks()
+    void fetchWorkspaceMembers()
 
     return () => {
       active = false
@@ -967,12 +1022,9 @@ function TasksPage() {
             ]}
           />
 
-          <Input
-            label="Assignee ID"
-            placeholder="Member ID (optional)"
-            value={newAssigneeId}
-            onChange={(event) => setNewAssigneeId(event.target.value)}
-          />
+          <label className="field-label">Assignee</label>
+          <input className="field-input" list="new-assignee-options" placeholder="Search name or member ID" value={assigneeSearch} onChange={(event) => { const value=event.target.value; setAssigneeSearch(value); const match=workspaceMembers.find((member)=>`${member.name} · ${member.id}`===value || member.id===value); setNewAssigneeId(match?.id ?? '') }} />
+          <datalist id="new-assignee-options">{workspaceMembers.map((member)=><option key={member.id} value={`${member.name} · ${member.id}`} />)}</datalist>
 
           <Input
             label="Due date"
@@ -1054,12 +1106,9 @@ function TasksPage() {
             ]}
           />
 
-          <Input
-            label="Assignee ID"
-            placeholder="Member ID (optional)"
-            value={editAssigneeId}
-            onChange={(event) => setEditAssigneeId(event.target.value)}
-          />
+          <label className="field-label">Assignee</label>
+          <input className="field-input" list="edit-assignee-options" placeholder="Search name or member ID" value={assigneeSearch} onChange={(event) => { const value=event.target.value; setAssigneeSearch(value); const match=workspaceMembers.find((member)=>`${member.name} · ${member.id}`===value || member.id===value); setEditAssigneeId(match?.id ?? '') }} />
+          <datalist id="edit-assignee-options">{workspaceMembers.map((member)=><option key={member.id} value={`${member.name} · ${member.id}`} />)}</datalist>
 
           <Input
             label="Due date"
@@ -1128,7 +1177,18 @@ function TasksPage() {
         )}
       </Modal>
 
-      <TaskDetailsModal key={detailsTask?.id ?? 'none'} task={detailsTask} onClose={() => setDetailsTask(null)} />
+      <TaskDetailsModal
+        key={detailsTask?.id ?? 'none'}
+        task={detailsTask}
+        accountId={accountId}
+        workspaceRole={workspaceRole}
+        onClose={() => setDetailsTask(null)}
+        onUpdated={(updated) => {
+          setTasks((current) => current.map((item) => item.id === updated.id ? updated : item))
+          setDetailsTask(updated)
+        }}
+        onDeleted={(taskId) => setTasks((current) => current.filter((item) => item.id !== taskId))}
+      />
     </div>
   )
 }
@@ -1276,7 +1336,7 @@ function AppLayout({ account, onAccountUpdated, onLogout }: {
             <Route path="/workspace" element={workspaceLoading ? <section className="project-state">Loading workspaces…</section> : selectedWorkspace ? <Overview workspace={selectedWorkspace} /> : <WorkspaceRequired />} />
             <Route path="/projects" element={selectedWorkspace ? <ProjectsPage /> : <WorkspaceRequired />} />
             <Route path="/projects/:projectId" element={selectedWorkspace ? <ProjectsPage /> : <WorkspaceRequired />} />
-            <Route path="/tasks" element={selectedWorkspace ? <TasksPage /> : <WorkspaceRequired />} />
+            <Route path="/tasks" element={selectedWorkspace ? <TasksPage accountId={account.id} workspaceRole={selectedWorkspace.role} /> : <WorkspaceRequired />} />
             <Route path="/chat" element={selectedWorkspace ? <ChatPage memberId={account.id} /> : <WorkspaceRequired />} />
             <Route path="/settings" element={<PlaceholderPage />} />
             <Route path="/profiles/:memberId" element={<PublicProfilePage />} />
@@ -1317,3 +1377,5 @@ function App() {
 }
 
 export default App
+
+type WorkspaceMemberOption = { id: string; name: string; email: string }

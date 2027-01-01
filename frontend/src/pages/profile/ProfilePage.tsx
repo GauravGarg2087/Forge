@@ -10,7 +10,6 @@ type Account = { id: string; email: string; name: string; avatar_url: string; bi
 export default function ProfilePage({ account, onUpdated, onLogout }: { account: Account; onUpdated: (account: Account) => void; onLogout: () => void }) {
   const [name, setName] = useState(account.name)
   const [bio, setBio] = useState(account.bio)
-  const [avatarURL, setAvatarURL] = useState(account.avatar_url)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -22,7 +21,7 @@ export default function ProfilePage({ account, onUpdated, onLogout }: { account:
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setSaved(false)
     try {
-      const updated = await apiJson<Account>('/auth/profile', { method: 'PATCH', body: JSON.stringify({ name, bio, avatar_url: avatarURL }) })
+      const updated = await apiJson<Account>('/auth/profile', { method: 'PATCH', body: JSON.stringify({ name, bio }) })
       onUpdated({ ...account, ...updated }); setSaved(true)
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not save profile.') }
     finally { setBusy(false) }
@@ -39,10 +38,9 @@ export default function ProfilePage({ account, onUpdated, onLogout }: { account:
   return <div className="page-content profile-page">
     <div className="page-intro"><div><span className="eyebrow">ACCOUNT</span><h1>Your profile</h1><p>Manage the information visible to people in your workspaces.</p></div><Button variant="secondary" size="sm" onClick={onLogout}>Sign out</Button></div>
     <section className="profile-card">
-      <div className="profile-heading"><div className="profile-avatar">{account.avatar_url ? <img src={account.avatar_url} alt="" /> : account.name.slice(0, 1).toUpperCase()}</div><div><h2>{account.name}</h2><span>{account.id}</span></div></div>
+      <div className="profile-heading"><div><h2>{account.name}</h2><span>{account.id}</span></div></div>
       <form className="profile-form" onSubmit={(event) => void save(event)}>
         <Input label="Name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required />
-        <Input label="Profile picture URL (HTTPS)" value={avatarURL} onChange={(event) => setAvatarURL(event.target.value)} maxLength={2048} placeholder="https://…" />
         <Textarea label="About" value={bio} onChange={(event) => setBio(event.target.value)} rows={5} maxLength={1000} />
         <div className="profile-readonly"><span>Email</span><strong>{account.email}</strong><span>Member ID</span><strong>{account.id}</strong></div>
         {error && <p className="auth-error" role="alert">{error}</p>}{saved && <p className="auth-notice" role="status">Profile saved.</p>}

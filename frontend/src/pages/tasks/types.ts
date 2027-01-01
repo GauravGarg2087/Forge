@@ -8,4 +8,5 @@ export type Task = {
   priority: string
   assignee_id: string
   due_date: string
+  workspace_id?: string
 }

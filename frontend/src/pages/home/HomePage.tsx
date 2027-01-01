@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowRight, Check, Plus, UserPlus, X } from 'lucide-react'
+import { NavLink } from 'react-router-dom'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Textarea from '../../components/ui/Textarea'
@@ -29,13 +30,21 @@ export default function HomePage({ account, workspaces, invitations, onRefresh, 
   const [busy, setBusy] = useState(false)
   const activeInviteWorkspace = inviteWorkspace || workspaces.find((workspace) => workspace.role === 'ADMIN')?.id || ''
 
+  async function loadWorkspaceMembers() {
+    if (!activeInviteWorkspace || !workspaces.some((workspace) => workspace.id === activeInviteWorkspace && workspace.role === 'ADMIN')) {
+      setWorkspaceMembers([])
+      return
+    }
+    try {
+      const result = await apiJson<{ members: WorkspaceMember[] }>(`/workspaces/${activeInviteWorkspace}/members`)
+      setWorkspaceMembers(result.members)
+    } catch {
+      setWorkspaceMembers([])
+    }
+  }
+
   useEffect(() => {
-    if (!activeInviteWorkspace || !workspaces.some((workspace) => workspace.id === activeInviteWorkspace && workspace.role === 'ADMIN')) return
-    let active = true
-    apiJson<{ members: WorkspaceMember[] }>(`/workspaces/${activeInviteWorkspace}/members`)
-      .then((result) => { if (active) setWorkspaceMembers(result.members) })
-      .catch(() => { if (active) setWorkspaceMembers([]) })
-    return () => { active = false }
+    void loadWorkspaceMembers()
   }, [activeInviteWorkspace, workspaces])
 
   async function createWorkspace(event: FormEvent<HTMLFormElement>) {
@@ -58,6 +67,7 @@ export default function HomePage({ account, workspaces, invitations, onRefresh, 
     try {
       await apiJson(`/workspaces/${activeInviteWorkspace}/invitations`, { method: 'POST', body: JSON.stringify({ member_id: inviteMemberId.trim() }) })
       setInviteMemberId('')
+      await loadWorkspaceMembers()
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not invite member.') }
     finally { setBusy(false) }
   }
@@ -67,6 +77,7 @@ export default function HomePage({ account, workspaces, invitations, onRefresh, 
     try {
       await apiJson(`/workspaces/${activeInviteWorkspace}/members/${member.id}`, { method: 'PUT', body: JSON.stringify({ role }) })
       setWorkspaceMembers((current) => current.map((item) => item.id === member.id ? { ...item, role } : item))
+      await loadWorkspaceMembers()
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not change workspace role.') }
   }
 
@@ -111,6 +122,16 @@ export default function HomePage({ account, workspaces, invitations, onRefresh, 
       await apiJson(`/workspaces/${workspace.id}/transfer-owner`, { method: 'POST', body: JSON.stringify({ new_owner_member_id: target, confirm: 'TRANSFER_OWNER' }) })
       await onRefresh()
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not transfer workspace ownership.') }
+  }
+
+  async function removeMember(member: WorkspaceMember) {
+    if (!window.confirm(`Remove ${member.name} from this workspace?`)) return
+    setError('')
+    try {
+      await apiJson(`/workspaces/${activeInviteWorkspace}/members/${member.id}`, { method: 'DELETE' })
+      setWorkspaceMembers((current) => current.filter((item) => item.id !== member.id))
+      await loadWorkspaceMembers()
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not remove member.') }
   }
 
   return (
@@ -158,7 +179,7 @@ export default function HomePage({ account, workspaces, invitations, onRefresh, 
       </section>
 
       {workspaces.some((workspace) => workspace.role === 'ADMIN') && <section className="home-section">
-        <div className="section-heading"><h2>Invite a member</h2><span>Workspace administrator</span></div>
+        <div className="section-heading"><h2>Invite a member</h2><span>{workspaces.find((workspace) => workspace.id === activeInviteWorkspace)?.name || 'Workspace administrator'}</span></div>
         <form className="workspace-invite-form" onSubmit={(event) => void invite(event)}>
           <label className="field-label" htmlFor="invite-workspace">Workspace</label>
           <select id="invite-workspace" value={activeInviteWorkspace} onChange={(event) => setInviteWorkspace(event.target.value)}>
@@ -169,10 +190,10 @@ export default function HomePage({ account, workspaces, invitations, onRefresh, 
         </form>
         <div className="workspace-members-list">
           {workspaceMembers.map((member) => <div className="workspace-member-row" key={member.id}>
-            <div className="workspace-member-avatar">{member.avatar_url ? <img src={member.avatar_url} alt="" /> : member.name.slice(0, 1).toUpperCase()}</div>
-            <div className="workspace-member-copy"><strong>{member.name}</strong><span>{member.id} · {member.email}</span></div>
+            <div className="workspace-member-avatar">{member.name.slice(0, 1).toUpperCase()}</div>
+            <div className="workspace-member-copy"><NavLink to={`/profiles/${encodeURIComponent(member.id)}`}><strong>{member.name}</strong></NavLink><span>{member.id} · {member.email}</span></div>
             <span className="workspace-role">{member.role === 'ADMIN' ? 'Administrator' : 'Member'}</span>
-            {member.id !== account.id && <Button variant="ghost" size="sm" onClick={() => void setRole(member, member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN')}>{member.role === 'ADMIN' ? 'Demote' : 'Promote'}</Button>}
+            {member.id !== account.id && <><Button variant="ghost" size="sm" onClick={() => void setRole(member, member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN')}>{member.role === 'ADMIN' ? 'Demote' : 'Promote'}</Button><Button variant="danger" size="sm" onClick={() => void removeMember(member)}>Remove</Button></>}
           </div>)}
         </div>
       </section>}
