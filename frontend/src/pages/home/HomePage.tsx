@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+
+import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowRight, Check, Plus, UserPlus, X } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
@@ -28,24 +29,38 @@ export default function HomePage({ account, workspaces, invitations, onRefresh, 
   const [workspaceMembers, setWorkspaceMembers] = useState<WorkspaceMember[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
   const activeInviteWorkspace = inviteWorkspace || workspaces.find((workspace) => workspace.role === 'ADMIN')?.id || ''
 
-  async function loadWorkspaceMembers() {
-    if (!activeInviteWorkspace || !workspaces.some((workspace) => workspace.id === activeInviteWorkspace && workspace.role === 'ADMIN')) {
-      setWorkspaceMembers([])
-      return
+  const loadWorkspaceMembers = useCallback(async (): Promise<WorkspaceMember[]> => {
+    if (
+      !activeInviteWorkspace ||
+      !workspaces.some((workspace) => workspace.id === activeInviteWorkspace && workspace.role === 'ADMIN')
+    ) {
+      return []
     }
+
     try {
-      const result = await apiJson<{ members: WorkspaceMember[] }>(`/workspaces/${activeInviteWorkspace}/members`)
-      setWorkspaceMembers(result.members)
+      const result = await apiJson<{ members: WorkspaceMember[] }>(
+        `/workspaces/${activeInviteWorkspace}/members`
+      )
+      return result.members
     } catch {
-      setWorkspaceMembers([])
+      return []
     }
-  }
+  }, [activeInviteWorkspace, workspaces])
 
   useEffect(() => {
-    void loadWorkspaceMembers()
-  }, [activeInviteWorkspace, workspaces])
+    let active = true
+
+    void loadWorkspaceMembers().then((members) => {
+      if (active) setWorkspaceMembers(members)
+    })
+
+    return () => {
+      active = false
+    }
+  }, [loadWorkspaceMembers])
 
   async function createWorkspace(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('')
@@ -67,7 +82,7 @@ export default function HomePage({ account, workspaces, invitations, onRefresh, 
     try {
       await apiJson(`/workspaces/${activeInviteWorkspace}/invitations`, { method: 'POST', body: JSON.stringify({ member_id: inviteMemberId.trim() }) })
       setInviteMemberId('')
-      await loadWorkspaceMembers()
+      setWorkspaceMembers(await loadWorkspaceMembers())
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not invite member.') }
     finally { setBusy(false) }
   }
@@ -77,7 +92,7 @@ export default function HomePage({ account, workspaces, invitations, onRefresh, 
     try {
       await apiJson(`/workspaces/${activeInviteWorkspace}/members/${member.id}`, { method: 'PUT', body: JSON.stringify({ role }) })
       setWorkspaceMembers((current) => current.map((item) => item.id === member.id ? { ...item, role } : item))
-      await loadWorkspaceMembers()
+      setWorkspaceMembers(await loadWorkspaceMembers())
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not change workspace role.') }
   }
 
@@ -130,7 +145,7 @@ export default function HomePage({ account, workspaces, invitations, onRefresh, 
     try {
       await apiJson(`/workspaces/${activeInviteWorkspace}/members/${member.id}`, { method: 'DELETE' })
       setWorkspaceMembers((current) => current.filter((item) => item.id !== member.id))
-      await loadWorkspaceMembers()
+      setWorkspaceMembers(await loadWorkspaceMembers())
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not remove member.') }
   }
 

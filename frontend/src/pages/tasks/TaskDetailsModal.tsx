@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Clock3, MessageSquare, Send } from 'lucide-react'
@@ -75,7 +76,7 @@ function TaskDetailsModal({ task, accountId, workspaceRole, onClose, onUpdated, 
   const [prRepository, setPrRepository] = useState('')
   const [prNumber, setPrNumber] = useState('')
   const [prSha, setPrSha] = useState('')
-  const [projectAdmin, setProjectAdmin] = useState(false)
+  const [projectAdmin, setProjectAdmin] = useState<{ projectId: string; isAdmin: boolean } | null>(null)
   const [workspaceMembers, setWorkspaceMembers] = useState<{ id: string; name: string }[]>([])
   const [reassignMemberId, setReassignMemberId] = useState('')
 
@@ -204,11 +205,6 @@ function TaskDetailsModal({ task, accountId, workspaceRole, onClose, onUpdated, 
 
   useEffect(() => {
     if (!task) return
-    setProjectAdmin(workspaceRole === 'ADMIN')
-  }, [task, workspaceRole])
-
-  useEffect(() => {
-    if (!task) return
     const selectedTask = task
     let active = true
     async function loadMembers() {
@@ -239,7 +235,14 @@ function TaskDetailsModal({ task, accountId, workspaceRole, onClose, onUpdated, 
           ])
           if (membershipResponse.ok) {
             const data = await membershipResponse.json() as { memberships: { member_id: string; role: string }[] }
-            if (active) setProjectAdmin(data.memberships.some((membership) => membership.member_id === accountId && membership.role === 'PROJECT_ADMIN'))
+            if (active) {
+              setProjectAdmin({
+                projectId: selectedTask.project_id,
+                isAdmin: data.memberships.some(
+                  (membership) => membership.member_id === accountId && membership.role === 'PROJECT_ADMIN'
+                ),
+              })
+            }
           }
           if (memberResponse.ok) {
             const data = await memberResponse.json() as { members: { id: string; name: string }[] }
@@ -256,7 +259,9 @@ function TaskDetailsModal({ task, accountId, workspaceRole, onClose, onUpdated, 
 
   if (!task) return null
 
-  const canAdminister = workspaceRole === 'ADMIN' || projectAdmin
+  const canAdminister =
+    workspaceRole === 'ADMIN' ||
+    (projectAdmin?.projectId === task.project_id && projectAdmin.isAdmin)
   const isAssignedDeveloper = task.assignee_id === accountId
 
   return (
