@@ -850,3 +850,138 @@
   opacity: 0.6;
   cursor: wait;
 }
+
+/* ── Task board ───────────────────────────── */
+
+.task-view-switch {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: -18px 0 14px;
+}
+
+.kanban-board {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(215px, 1fr));
+  align-items: start;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 2px 2px 12px;
+}
+
+.kanban-column {
+  min-height: 230px;
+  padding: 10px;
+  background: #f0f1ef;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.kanban-column-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 2px 11px;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+
+.kanban-column-header strong {
+  flex: 1;
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kanban-column-header > span:last-child {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.kanban-status-dot {
+  width: 8px;
+  height: 8px;
+  background: #9aa09a;
+  border-radius: 50%;
+}
+
+.kanban-status-dot.status-in_progress,
+.kanban-status-dot.status-in_review {
+  background: var(--color-accent);
+}
+
+.kanban-status-dot.status-blocked {
+  background: var(--color-danger);
+}
+
+.kanban-status-dot.status-done {
+  background: var(--color-success);
+}
+
+.kanban-column-body {
+  display: flex;
+  min-height: 190px;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kanban-task-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  cursor: grab;
+}
+
+.kanban-task-card:active {
+  cursor: grabbing;
+}
+
+.kanban-task-dragging {
+  opacity: .45;
+}
+
+.kanban-task-card > strong {
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+
+.kanban-task-key {
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.kanban-task-card .task-priority {
+  align-self: flex-start;
+  font-size: 10px;
+}
+
+.kanban-task-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  color: var(--color-text-muted);
+  border-top: 1px solid var(--color-border);
+  font-size: 9px;
+}
+
+.kanban-task-meta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kanban-drop-hint {
+  padding: 12px 5px;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  text-align: center;
+}

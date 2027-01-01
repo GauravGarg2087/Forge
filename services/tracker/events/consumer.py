@@ -12,7 +12,7 @@ sys.path.insert(0, str(BASE_DIR))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
-from tasks.models import MemberCache
+from tasks.models import MemberCache, Project
 
 
 def handle_member_event(ch, method, properties, body):
@@ -40,6 +40,17 @@ def handle_member_event(ch, method, properties, body):
             delivery_tag=method.delivery_tag,
             requeue=False,
         )
+
+
+def handle_workspace_event(ch, method, properties, body):
+    try:
+        event = json.loads(body)
+        if event.get("event_type") == "WorkspaceDeleted":
+            Project.objects.filter(workspace_id=event["workspace_id"]).delete()
+        ch.basic_ack(delivery_tag=method.delivery_tag)
+    except Exception as error:
+        print(f"Could not process workspace event: {error}")
+        ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
 
 def main():
@@ -73,9 +84,21 @@ def main():
 
     channel.basic_qos(prefetch_count=1)
 
+    channel.queue_bind(
+        exchange="forge.events",
+        queue="tracker.member.events",
+        routing_key="workspace.deleted",
+    )
+
+    def on_message(ch, method, properties, body):
+        if method.routing_key == "workspace.deleted":
+            handle_workspace_event(ch, method, properties, body)
+        else:
+            handle_member_event(ch, method, properties, body)
+
     channel.basic_consume(
         queue="tracker.member.events",
-        on_message_callback=handle_member_event,
+        on_message_callback=on_message,
     )
 
     print("Tracker is listening for member events...")

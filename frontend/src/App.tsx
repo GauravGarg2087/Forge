@@ -1,12 +1,13 @@
-
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   Activity,
   CheckSquare,
   ChevronDown,
+  Columns3,
   FolderKanban,
   LayoutDashboard,
+  List,
   Menu,
   MessageSquare,
   Plus,
@@ -15,31 +16,46 @@ import {
   Settings,
   X,
 } from 'lucide-react'
-import { BrowserRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import Select from './components/ui/Select'
 import Button from './components/ui/Button'
 import Modal from './components/ui/Modal'
 import Input from './components/ui/Input'
 import Textarea from './components/ui/Textarea'
+import ProjectsPage from './pages/projects/ProjectsPage'
+import ChatPage from './pages/chat/ChatPage'
+import TaskDetailsModal from './pages/tasks/TaskDetailsModal'
+import AuthPage from './pages/auth/AuthPage'
+import HomePage from './pages/home/HomePage'
+import ProfilePage from './pages/profile/ProfilePage'
+import PublicProfilePage from './pages/profile/PublicProfilePage'
+import type { Task } from './pages/tasks/types'
+import { apiFetch, apiJson } from './services/api/client'
 import './App.css'
 
-type Task = {
+type ProjectOption = {
   id: string
-  project_id: string
-  task_key: string
-  title: string
-  description: string
-  status: string
-  priority: string
-  assignee_id: string
+  name: string
+  key: string
 }
+
+type Account = { id: string; email: string; name: string; avatar_url: string; bio: string }
+type Workspace = {
+  id: string
+  name: string
+  description: string
+  role: 'ADMIN' | 'MEMBER'
+  allow_member_project_creation: boolean
+  allow_member_task_creation: boolean
+}
+type Invitation = { id: string; workspace_id: string; workspace_name: string; invited_by_member_id: string; created_at: string }
 
 type TasksResponse = {
   tasks: Task[]
 }
 
 const navigation = [
-  { label: 'Overview', path: '/', icon: LayoutDashboard },
+  { label: 'Overview', path: '/workspace', icon: LayoutDashboard },
   { label: 'Projects', path: '/projects', icon: FolderKanban },
   { label: 'Tasks', path: '/tasks', icon: CheckSquare },
   { label: 'Chat', path: '/chat', icon: MessageSquare },
@@ -52,12 +68,30 @@ const pageDescriptions: Record<string, string> = {
   '/settings': 'Manage your workspace preferences.',
 }
 
+const taskStatuses = [
+  { label: 'Backlog', value: 'BACKLOG' },
+  { label: 'To do', value: 'TODO' },
+  { label: 'In progress', value: 'IN_PROGRESS' },
+  { label: 'In review', value: 'IN_REVIEW' },
+  { label: 'Blocked', value: 'BLOCKED' },
+  { label: 'Done', value: 'DONE' },
+  { label: 'Cancelled', value: 'CANCELLED' },
+]
+
 function Sidebar({
   open,
   onClose,
+  account,
+  workspaces,
+  selectedWorkspace,
+  onSelectWorkspace,
 }: {
   open: boolean
   onClose: () => void
+  account: Account
+  workspaces: Workspace[]
+  selectedWorkspace: Workspace | null
+  onSelectWorkspace: (workspaceId: string) => void
 }) {
   return (
     <>
@@ -82,14 +116,17 @@ function Sidebar({
           </button>
         </div>
 
-        <button className="workspace-switcher">
-          <div className="workspace-avatar">F</div>
+        <label className="workspace-switcher">
+          <div className="workspace-avatar">{selectedWorkspace?.name.slice(0, 1).toUpperCase() ?? 'F'}</div>
           <div className="workspace-info">
-            <span className="workspace-label">Workspace</span>
-            <span className="workspace-name">Engineering team</span>
+            <span className="workspace-label">Active workspace</span>
+            <select aria-label="Switch workspace" value={selectedWorkspace?.id ?? ''} onChange={(event) => onSelectWorkspace(event.target.value)}>
+              <option value="">Personal home</option>
+              {workspaces.map((workspace) => <option value={workspace.id} key={workspace.id}>{workspace.name}</option>)}
+            </select>
           </div>
           <ChevronDown size={16} />
-        </button>
+        </label>
 
         <div className="nav-section">
           <span className="nav-heading">WORKSPACE</span>
@@ -125,7 +162,7 @@ function Sidebar({
 
           <div className="sidebar-footer">
             <div className="footer-indicator" />
-            <span>Forge workspace</span>
+            <NavLink to="/profile" onClick={onClose}>{account.name} · {account.id}</NavLink>
           </div>
         </div>
       </aside>
@@ -133,11 +170,12 @@ function Sidebar({
   )
 }
 
-function PageHeader({ onMenuClick }: { onMenuClick: () => void }) {
+function PageHeader({ onMenuClick, workspace }: { onMenuClick: () => void; workspace: Workspace | null }) {
   const location = useLocation()
 
   const currentPage =
     navigation.find((item) => item.path === location.pathname)?.label ??
+    (location.pathname.startsWith('/projects/') ? 'Projects' : undefined) ??
     (location.pathname === '/settings' ? 'Settings' : 'Not found')
 
   return (
@@ -150,7 +188,7 @@ function PageHeader({ onMenuClick }: { onMenuClick: () => void }) {
         >
           <Menu size={20} />
         </button>
-        <span className="breadcrumb">Workspace</span>
+        <NavLink className="breadcrumb" to="/">{workspace?.name ?? 'Personal home'}</NavLink>
         <span className="breadcrumb-separator">/</span>
         <span className="breadcrumb-current">{currentPage}</span>
       </div>
@@ -165,13 +203,13 @@ function PageHeader({ onMenuClick }: { onMenuClick: () => void }) {
   )
 }
 
-function Overview() {
+function Overview({ workspace }: { workspace: Workspace | null }) {
   return (
     <div className="page-content">
       <div className="page-intro">
         <div>
           <span className="eyebrow">WORKSPACE OVERVIEW</span>
-          <h1>Your engineering workspace</h1>
+          <h1>{workspace?.name ?? 'Your engineering workspace'}</h1>
           <p>
             A shared place to organize projects, tasks and team communication.
           </p>
@@ -223,6 +261,10 @@ function formatLabel(value: string) {
 }
 
 function TasksPage() {
+  const [searchParams] = useSearchParams()
+  const projectFromUrl = searchParams.get('project_id') ?? ''
+  const [projects, setProjects] = useState<ProjectOption[]>([])
+  const [selectedProjectId, setSelectedProjectId] = useState(projectFromUrl || 'ALL')
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -237,22 +279,33 @@ function TasksPage() {
   const [newTitle, setNewTitle] = useState('')
   const [newDescription, setNewDescription] = useState('')
   const [newPriority, setNewPriority] = useState('MEDIUM')
+  const [newAssigneeId, setNewAssigneeId] = useState('')
+  const [newDueDate, setNewDueDate] = useState('')
+  const [newProjectId, setNewProjectId] = useState('')
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [editing, setEditing] = useState(false)
   const [editError, setEditError] = useState('')
   const [editTitle, setEditTitle] = useState('')
   const [editDescription, setEditDescription] = useState('')
   const [editPriority, setEditPriority] = useState('MEDIUM')
+  const [editAssigneeId, setEditAssigneeId] = useState('')
+  const [editDueDate, setEditDueDate] = useState('')
   const [deletingTask, setDeletingTask] = useState<Task | null>(null)
+  const [detailsTask, setDetailsTask] = useState<Task | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  const [viewMode, setViewMode] = useState<'board' | 'list'>('board')
+  const [draggingTaskId, setDraggingTaskId] = useState('')
 
-  async function loadTasks() {
+  async function loadTasks(projectId = selectedProjectId) {
     setLoading(true)
     setError('')
 
     try {
-      const response = await fetch('/api/tasks')
+      const query = projectId && projectId !== 'ALL'
+        ? `?project_id=${encodeURIComponent(projectId)}`
+        : ''
+      const response = await apiFetch(`/tasks${query}`)
 
       if (!response.ok) {
         const message = await response.text()
@@ -273,7 +326,7 @@ function TasksPage() {
     setUpdateError('')
 
     try {
-      const response = await fetch(`/api/tasks/${taskId}`, {
+      const response = await apiFetch(`/tasks/${taskId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -307,6 +360,8 @@ function TasksPage() {
     setEditTitle(task.title)
     setEditDescription(task.description)
     setEditPriority(task.priority)
+    setEditAssigneeId(task.assignee_id)
+    setEditDueDate(task.due_date)
     setEditError('')
   }
 
@@ -319,7 +374,7 @@ function TasksPage() {
     setEditError('')
 
     try {
-      const response = await fetch(`/api/tasks/${editingTask.id}`, {
+      const response = await apiFetch(`/tasks/${editingTask.id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -328,6 +383,8 @@ function TasksPage() {
           title: editTitle.trim(),
           description: editDescription.trim(),
           priority: editPriority,
+          assignee_id: editAssigneeId,
+          due_date: editDueDate,
         }),
       })
 
@@ -366,7 +423,7 @@ function TasksPage() {
     setDeleteError('')
 
     try {
-      const response = await fetch(`/api/tasks/${deletingTask.id}`, {
+      const response = await apiFetch(`/tasks/${deletingTask.id}`, {
         method: 'DELETE',
       })
 
@@ -392,7 +449,7 @@ function TasksPage() {
   async function handleCreateTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    const projectId = tasks[0]?.project_id
+    const projectId = newProjectId || (selectedProjectId !== 'ALL' ? selectedProjectId : projects[0]?.id)
 
     if (!projectId) {
       setCreateError('No project is available for creating tasks.')
@@ -403,7 +460,7 @@ function TasksPage() {
     setCreateError('')
 
     try {
-      const response = await fetch('/api/tasks', {
+      const response = await apiFetch('/tasks', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -413,7 +470,8 @@ function TasksPage() {
           title: newTitle.trim(),
           description: newDescription.trim(),
           priority: newPriority,
-          assignee_id: '',
+          assignee_id: newAssigneeId.trim(),
+          due_date: newDueDate,
         }),
       })
 
@@ -426,8 +484,10 @@ function TasksPage() {
       setNewTitle('')
       setNewDescription('')
       setNewPriority('MEDIUM')
+      setNewAssigneeId('')
+      setNewDueDate('')
 
-      await loadTasks()
+      await loadTasks(projectId)
     } catch (err) {
       setCreateError(
         err instanceof Error ? err.message : 'Unable to create task.',
@@ -442,7 +502,15 @@ function TasksPage() {
 
     async function fetchInitialTasks() {
       try {
-        const response = await fetch('/api/tasks')
+        const [projectsResponse, response] = await Promise.all([
+          apiFetch('/projects'),
+          apiFetch(projectFromUrl ? `/tasks?project_id=${encodeURIComponent(projectFromUrl)}` : '/tasks'),
+        ])
+
+        if (!projectsResponse.ok) {
+          const message = await projectsResponse.text()
+          throw new Error(message || `Request failed (${projectsResponse.status})`)
+        }
 
         if (!response.ok) {
           const message = await response.text()
@@ -450,8 +518,13 @@ function TasksPage() {
         }
 
         const data = (await response.json()) as TasksResponse
+        const projectData = (await projectsResponse.json()) as { projects: ProjectOption[] }
 
         if (active) {
+          const availableProjects = Array.isArray(projectData.projects) ? projectData.projects : []
+          setProjects(availableProjects)
+          setSelectedProjectId(projectFromUrl || 'ALL')
+          setNewProjectId(projectFromUrl || availableProjects[0]?.id || '')
           setTasks(Array.isArray(data.tasks) ? data.tasks : [])
         }
       } catch (err) {
@@ -472,7 +545,7 @@ function TasksPage() {
     return () => {
       active = false
     }
-  }, [])
+  }, [projectFromUrl])
 
   const filteredTasks = tasks.filter((task) => {
     const query = search.trim().toLowerCase()
@@ -515,9 +588,10 @@ function TasksPage() {
             size="sm"
             onClick={() => {
               setCreateError('')
+              setNewProjectId(selectedProjectId !== 'ALL' ? selectedProjectId : projects[0]?.id || '')
               setCreateOpen(true)
             }}
-            disabled={tasks.length === 0}
+            disabled={projects.length === 0}
           >
             <Plus size={15} />
             New task
@@ -539,18 +613,28 @@ function TasksPage() {
 
         <div className="task-filters">
           <Select
+            aria-label="Filter by project"
+            value={selectedProjectId}
+            onChange={(event) => {
+              const projectId = event.target.value
+              setSelectedProjectId(projectId)
+              void loadTasks(projectId)
+            }}
+            options={[
+              { label: 'All projects', value: 'ALL' },
+              ...projects.map((project) => ({
+                label: `${project.key} · ${project.name}`,
+                value: project.id,
+              })),
+            ]}
+          />
+          <Select
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(event) => setStatusFilter(event.target.value)}
             options={[
               { label: 'All statuses', value: 'ALL' },
-              { label: 'Backlog', value: 'BACKLOG' },
-              { label: 'To do', value: 'TODO' },
-              { label: 'In progress', value: 'IN_PROGRESS' },
-              { label: 'In review', value: 'IN_REVIEW' },
-              { label: 'Blocked', value: 'BLOCKED' },
-              { label: 'Done', value: 'DONE' },
-              { label: 'Cancelled', value: 'CANCELLED' },
+              ...taskStatuses.map((status) => ({ label: status.label, value: status.value })),
             ]}
           />
 
@@ -579,7 +663,30 @@ function TasksPage() {
           </span>
         </div>
 
-        <span className="project-label">FRG · Forge Development</span>
+        <span className="project-label">
+          {selectedProjectId === 'ALL'
+            ? `${projects.length} projects`
+            : projects.find((project) => project.id === selectedProjectId)?.key ?? 'Project'}
+        </span>
+      </div>
+
+      <div className="task-view-switch" role="group" aria-label="Task view">
+        <Button
+          variant={viewMode === 'board' ? 'secondary' : 'ghost'}
+          size="sm"
+          aria-pressed={viewMode === 'board'}
+          onClick={() => setViewMode('board')}
+        >
+          <Columns3 size={15} /> Board
+        </Button>
+        <Button
+          variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+          size="sm"
+          aria-pressed={viewMode === 'list'}
+          onClick={() => setViewMode('list')}
+        >
+          <List size={15} /> List
+        </Button>
       </div>
 
       {error && (
@@ -620,13 +727,77 @@ function TasksPage() {
           </strong>
           <p>
             {tasks.length === 0
-              ? 'Tasks created in this workspace will appear here.'
+              ? projects.length === 0
+                ? 'Create a project before adding tasks.'
+                : 'Create a task to start tracking work in your project.'
               : 'Try changing your search or filters.'}
           </p>
+          {projects.length === 0 && <NavLink className="project-inline-link" to="/projects">Go to projects →</NavLink>}
         </section>
       )}
 
-      {!loading && !error && filteredTasks.length > 0 && (
+      {!loading && !error && filteredTasks.length > 0 && viewMode === 'board' && (
+        <div className="kanban-board">
+          {taskStatuses.map((status) => {
+            const columnTasks = filteredTasks.filter((task) => task.status === status.value)
+            return (
+              <section
+                className="kanban-column"
+                key={status.value}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault()
+                  const taskId = event.dataTransfer.getData('text/plain') || draggingTaskId
+                  if (taskId) void handleStatusChange(taskId, status.value)
+                  setDraggingTaskId('')
+                }}
+                aria-label={`${status.label} tasks`}
+              >
+                <header className="kanban-column-header">
+                  <span className={`kanban-status-dot status-${status.value.toLowerCase()}`} />
+                  <strong>{status.label}</strong>
+                  <span>{columnTasks.length}</span>
+                </header>
+                <div className="kanban-column-body">
+                  {columnTasks.map((task) => (
+                    <article
+                      className={`kanban-task-card ${draggingTaskId === task.id ? 'kanban-task-dragging' : ''}`}
+                      key={task.id}
+                      draggable
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData('text/plain', task.id)
+                        event.dataTransfer.effectAllowed = 'move'
+                        setDraggingTaskId(task.id)
+                      }}
+                      onDragEnd={() => setDraggingTaskId('')}
+                    >
+                      <span className="kanban-task-key">{task.task_key}</span>
+                      <strong>{task.title}</strong>
+                      <span className={`task-priority priority-${task.priority.toLowerCase()}`}>
+                        <span />{formatLabel(task.priority)}
+                      </span>
+                      <div className="kanban-task-meta">
+                        <span>{task.assignee_id || 'Unassigned'}</span>
+                        <span>{task.due_date || 'No due date'}</span>
+                      </div>
+                      <button
+                        className="kanban-task-details"
+                        type="button"
+                        onClick={() => setDetailsTask(task)}
+                      >
+                        Comments & activity
+                      </button>
+                    </article>
+                  ))}
+                  {columnTasks.length === 0 && <span className="kanban-drop-hint">Drop task here</span>}
+                </div>
+              </section>
+            )
+          })}
+        </div>
+      )}
+
+      {!loading && !error && filteredTasks.length > 0 && viewMode === 'list' && (
         <div className="task-table-wrap">
           <table className="task-table">
             <thead>
@@ -634,6 +805,8 @@ function TasksPage() {
                 <th>Task</th>
                 <th>Status</th>
                 <th>Priority</th>
+                <th>Assignee</th>
+                <th>Due date</th>
                 <th></th>
               </tr>
             </thead>
@@ -683,8 +856,19 @@ function TasksPage() {
                     </span>
                   </td>
 
+                  <td>{task.assignee_id || 'Unassigned'}</td>
+                  <td>{task.due_date || '—'}</td>
+
                   <td className="task-actions-cell">
                     <div className="task-actions">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDetailsTask(task)}
+                      >
+                        History
+                      </Button>
+
                       <Button
                         variant="ghost"
                         size="sm"
@@ -712,7 +896,7 @@ function TasksPage() {
       <Modal
         open={createOpen}
         title="Create a task"
-        description="Add a task to the Forge Development project."
+        description="Add a task to a project and set its initial ownership and due date."
         onClose={() => {
           if (!creating) setCreateOpen(false)
         }}
@@ -743,6 +927,16 @@ function TasksPage() {
           className="create-task-form"
           onSubmit={(event) => void handleCreateTask(event)}
         >
+          <Select
+            label="Project"
+            value={newProjectId}
+            onChange={(event) => setNewProjectId(event.target.value)}
+            options={projects.map((project) => ({
+              label: `${project.key} · ${project.name}`,
+              value: project.id,
+            }))}
+            required
+          />
           <Input
             label="Task title"
             placeholder="e.g. Implement user authentication"
@@ -771,6 +965,20 @@ function TasksPage() {
               { label: 'Medium', value: 'MEDIUM' },
               { label: 'Low', value: 'LOW' },
             ]}
+          />
+
+          <Input
+            label="Assignee ID"
+            placeholder="Member ID (optional)"
+            value={newAssigneeId}
+            onChange={(event) => setNewAssigneeId(event.target.value)}
+          />
+
+          <Input
+            label="Due date"
+            type="date"
+            value={newDueDate}
+            onChange={(event) => setNewDueDate(event.target.value)}
           />
 
           {createError && (
@@ -846,6 +1054,20 @@ function TasksPage() {
             ]}
           />
 
+          <Input
+            label="Assignee ID"
+            placeholder="Member ID (optional)"
+            value={editAssigneeId}
+            onChange={(event) => setEditAssigneeId(event.target.value)}
+          />
+
+          <Input
+            label="Due date"
+            type="date"
+            value={editDueDate}
+            onChange={(event) => setEditDueDate(event.target.value)}
+          />
+
           {editError && (
             <p className="create-task-error" role="alert">
               {editError}
@@ -905,6 +1127,8 @@ function TasksPage() {
           </p>
         )}
       </Modal>
+
+      <TaskDetailsModal key={detailsTask?.id ?? 'none'} task={detailsTask} onClose={() => setDetailsTask(null)} />
     </div>
   )
 }
@@ -963,26 +1187,99 @@ function NotFound() {
   )
 }
 
-function AppLayout() {
+function WorkspaceRequired() {
+  return <section className="project-state">Choose or create a workspace from your personal home before opening its projects, tasks, or conversations.</section>
+}
+
+function AppLayout({ account, onAccountUpdated, onLogout }: {
+  account: Account
+  onAccountUpdated: (account: Account) => void
+  onLogout: () => void
+}) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([])
+  const [invitations, setInvitations] = useState<Invitation[]>([])
+  const [workspaceLoading, setWorkspaceLoading] = useState(true)
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState(() => localStorage.getItem('forge.workspaceId') || '')
+  const navigate = useNavigate()
+
+  async function refreshHome() {
+    const [workspaceResult, invitationResult] = await Promise.all([
+      apiJson<{ workspaces: Workspace[] }>('/workspaces'),
+      apiJson<{ invitations: Invitation[] }>('/invitations'),
+    ])
+    setWorkspaces(workspaceResult.workspaces)
+    setInvitations(invitationResult.invitations)
+    const saved = localStorage.getItem('forge.workspaceId') || ''
+    const selected = workspaceResult.workspaces.find((workspace) => workspace.id === saved) ?? workspaceResult.workspaces[0]
+    if (selected) {
+      setSelectedWorkspaceId(selected.id)
+      localStorage.setItem('forge.workspaceId', selected.id)
+    } else {
+      setSelectedWorkspaceId('')
+      localStorage.removeItem('forge.workspaceId')
+    }
+  }
+
+  useEffect(() => {
+    let active = true
+    Promise.all([
+      apiJson<{ workspaces: Workspace[] }>('/workspaces'),
+      apiJson<{ invitations: Invitation[] }>('/invitations'),
+    ]).then(([workspaceResult, invitationResult]) => {
+      if (!active) return
+      setWorkspaces(workspaceResult.workspaces)
+      setInvitations(invitationResult.invitations)
+      const saved = localStorage.getItem('forge.workspaceId') || ''
+      const selected = workspaceResult.workspaces.find((workspace) => workspace.id === saved) ?? workspaceResult.workspaces[0]
+      if (selected) {
+        setSelectedWorkspaceId(selected.id)
+        localStorage.setItem('forge.workspaceId', selected.id)
+      } else {
+        setSelectedWorkspaceId('')
+        localStorage.removeItem('forge.workspaceId')
+      }
+    }).catch(() => {
+      if (active) { setWorkspaces([]); setInvitations([]) }
+    }).finally(() => { if (active) setWorkspaceLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  const selectedWorkspace = workspaces.find((workspace) => workspace.id === selectedWorkspaceId) ?? null
+
+  function selectWorkspace(workspaceId: string) {
+    setSelectedWorkspaceId(workspaceId)
+    if (workspaceId) localStorage.setItem('forge.workspaceId', workspaceId)
+    else localStorage.removeItem('forge.workspaceId')
+    navigate(workspaceId ? '/workspace' : '/')
+  }
 
   return (
     <div className="app-shell">
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        account={account}
+        workspaces={workspaces}
+        selectedWorkspace={selectedWorkspace}
+        onSelectWorkspace={selectWorkspace}
       />
 
       <div className="main-area">
-        <PageHeader onMenuClick={() => setSidebarOpen(true)} />
+        <PageHeader onMenuClick={() => setSidebarOpen(true)} workspace={selectedWorkspace} />
 
         <main>
-          <Routes>
-            <Route path="/" element={<Overview />} />
-            <Route path="/projects" element={<PlaceholderPage />} />
-            <Route path="/tasks" element={<TasksPage />} />
-            <Route path="/chat" element={<PlaceholderPage />} />
+          <Routes key={selectedWorkspaceId}>
+            <Route path="/" element={<HomePage account={account} workspaces={workspaces} invitations={invitations} onRefresh={refreshHome} onSelectWorkspace={(workspace) => selectWorkspace(workspace.id)} />} />
+            <Route path="/home" element={<HomePage account={account} workspaces={workspaces} invitations={invitations} onRefresh={refreshHome} onSelectWorkspace={(workspace) => selectWorkspace(workspace.id)} />} />
+            <Route path="/profile" element={<ProfilePage account={account} onUpdated={onAccountUpdated} onLogout={onLogout} />} />
+            <Route path="/workspace" element={workspaceLoading ? <section className="project-state">Loading workspaces…</section> : selectedWorkspace ? <Overview workspace={selectedWorkspace} /> : <WorkspaceRequired />} />
+            <Route path="/projects" element={selectedWorkspace ? <ProjectsPage /> : <WorkspaceRequired />} />
+            <Route path="/projects/:projectId" element={selectedWorkspace ? <ProjectsPage /> : <WorkspaceRequired />} />
+            <Route path="/tasks" element={selectedWorkspace ? <TasksPage /> : <WorkspaceRequired />} />
+            <Route path="/chat" element={selectedWorkspace ? <ChatPage memberId={account.id} /> : <WorkspaceRequired />} />
             <Route path="/settings" element={<PlaceholderPage />} />
+            <Route path="/profiles/:memberId" element={<PublicProfilePage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
@@ -992,9 +1289,29 @@ function AppLayout() {
 }
 
 function App() {
+  const [account, setAccount] = useState<Account | null>(null)
+  const [loadingSession, setLoadingSession] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    apiJson<Account>('/auth/me').then((current) => { if (active) setAccount(current) })
+      .catch(() => { if (active) setAccount(null) })
+      .finally(() => { if (active) setLoadingSession(false) })
+    return () => { active = false }
+  }, [])
+
+  async function logout() {
+    try { await apiJson('/auth/logout', { method: 'POST' }) } finally {
+      localStorage.removeItem('forge.workspaceId')
+      setAccount(null)
+    }
+  }
+
   return (
     <BrowserRouter>
-      <AppLayout />
+      {loadingSession ? <main className="auth-page"><p>Loading your Forge session…</p></main> : account
+        ? <AppLayout account={account} onAccountUpdated={setAccount} onLogout={() => void logout()} />
+        : <AuthPage onAuthenticated={setAccount} />}
     </BrowserRouter>
   )
 }

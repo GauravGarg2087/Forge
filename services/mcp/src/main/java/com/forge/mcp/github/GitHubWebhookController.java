@@ -3,11 +3,7 @@ package com.forge.mcp.github;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HexFormat;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -21,13 +17,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClient;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import com.forge.mcp.ai.AiReviewClient;
+import com.forge.mcp.ai.AiProviderException;
 
 @RestController
 @RequestMapping("/github")
@@ -36,41 +33,33 @@ public class GitHubWebhookController {
     private static final Logger log =
             LoggerFactory.getLogger(GitHubWebhookController.class);
 
-    private static final long DELIVERY_TTL_MS = 24L * 60 * 60 * 1000;
-    private static final int MAX_CACHED_DELIVERIES = 10_000;
+    private static final int MAX_WEBHOOK_BODY_BYTES = 1_048_576;
 
     private final AiReviewClient aiReviewClient;
     private final ObjectMapper objectMapper;
-    private final RestClient githubClient;
-    private final String token;
+    private final GitHubApiClient githubApiClient;
+    private final WebhookDeliveryStore deliveryStore;
     private final String webhookSecret;
-
-    /*
-     * In-memory delivery tracking.
-     * Access is synchronized so simultaneous retries cannot both claim
-     * the same delivery.
-     */
-    private final Map<String, Long> completedDeliveries =
-            new LinkedHashMap<>();
-    private final Set<String> inFlightDeliveries = new HashSet<>();
+    private final String mcpInternalToken;
+    private final RestClient gatewayClient;
 
     public GitHubWebhookController(
             AiReviewClient aiReviewClient,
             ObjectMapper objectMapper,
-            @Value("${forge.github.token:}") String token,
-            @Value("${forge.github.webhook-secret:}") String webhookSecret) {
+            GitHubApiClient githubApiClient,
+            WebhookDeliveryStore deliveryStore,
+            @Value("${forge.github.webhook-secret:}") String webhookSecret,
+            @Value("${forge.gateway.url:http://localhost:8080}") String gatewayUrl,
+            @Value("${forge.mcp.internal-token:}") String mcpInternalToken) {
 
         this.aiReviewClient = aiReviewClient;
         this.objectMapper = objectMapper;
-        this.token = token;
         this.webhookSecret = webhookSecret;
+        this.githubApiClient = githubApiClient;
+        this.deliveryStore = deliveryStore;
+        this.mcpInternalToken = mcpInternalToken;
 
-        this.githubClient = RestClient.builder()
-                .baseUrl("https://api.github.com")
-                .defaultHeader("Accept", "application/vnd.github+json")
-                .defaultHeader("X-GitHub-Api-Version", "2022-11-28")
-                .defaultHeader("Authorization", "Bearer " + token)
-                .build();
+        this.gatewayClient = RestClient.builder().baseUrl(gatewayUrl).build();
     }
 
     @PostMapping("/webhook")
@@ -83,14 +72,12 @@ public class GitHubWebhookController {
             @RequestHeader(value = "X-GitHub-Delivery", required = false)
             String deliveryId) {
 
-        if (webhookSecret.isBlank()) {
-            log.error("GitHub webhook secret is not configured.");
-            return error(503, "Webhook is not configured.");
+        if (rawBody == null || rawBody.length > MAX_WEBHOOK_BODY_BYTES) {
+            return error(413, "Webhook payload is too large.");
         }
 
-        if (!verifySignature(rawBody, signature)) {
-            log.warn("Rejected GitHub webhook with an invalid signature.");
-            return error(401, "Invalid webhook signature.");
+        if (webhookSecret.isBlank()) {
+            log.debug("Using project-specific webhook secrets; no global MCP webhook secret is configured.");
         }
 
         if (!"pull_request".equals(event)) {
@@ -110,34 +97,83 @@ public class GitHubWebhookController {
         }
 
         String action = payload.path("action").asText("");
-
-        if (!action.equals("opened")
-                && !action.equals("synchronize")
-                && !action.equals("reopened")) {
+        if (!action.equals("opened") && !action.equals("synchronize") && !action.equals("reopened")) {
             return ResponseEntity.ok(Map.of("status", "ignored"));
+        }
+
+        String fullName = payload.path("repository").path("full_name").asText("");
+        if (!fullName.matches("[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}")) {
+            if (!webhookSecret.isBlank() && !verifySignature(rawBody, signature, webhookSecret)) {
+                return error(401, "Invalid webhook signature.");
+            }
+            return error(400, "Invalid repository information.");
+        }
+
+        JsonNode projectConfig;
+        try {
+            projectConfig = lookupProjectConfig(fullName);
+        } catch (RestClientException exception) {
+            if (webhookSecret.isBlank()) {
+                log.error("Could not resolve project integration for repository {}", fullName);
+                return error(404, "No enabled Forge project is configured for this repository.");
+            }
+            projectConfig = objectMapper.createObjectNode()
+                    .put("ai_enabled", true)
+                    .put("groq_model", "openai/gpt-oss-20b")
+                    .put("webhook_secret", webhookSecret);
+        }
+
+        String projectWebhookSecret = projectConfig.path("webhook_secret").asText("");
+        if (projectWebhookSecret.isBlank()) {
+            log.error("Project webhook secret is not configured for {}", fullName);
+            return error(503, "Project webhook is not configured.");
+        }
+        if (!verifySignature(rawBody, signature, projectWebhookSecret)) {
+            log.warn("Rejected GitHub webhook with an invalid signature.");
+            return error(401, "Invalid webhook signature.");
         }
 
         if (deliveryId == null || deliveryId.isBlank()) {
             return error(400, "Missing GitHub delivery ID.");
         }
 
-        if (!claimDelivery(deliveryId)) {
-            log.info("Ignoring duplicate or in-flight GitHub delivery {}.",
-                    deliveryId);
-            return ResponseEntity.ok(Map.of("status", "duplicate_ignored"));
+        if (deliveryId.length() > 200 || !deliveryId.matches("[A-Za-z0-9-]+")) {
+            return error(400, "Invalid GitHub delivery ID.");
+        }
+
+        try {
+            if (!deliveryStore.claim(deliveryId)) {
+                log.info("Ignoring duplicate or in-flight GitHub delivery {}.",
+                        deliveryId);
+                return ResponseEntity.ok(Map.of("status", "duplicate_ignored"));
+            }
+        } catch (IllegalStateException exception) {
+            log.error("Could not access persistent webhook delivery state.", exception);
+            return error(503, "Webhook delivery tracking is unavailable.");
         }
 
         boolean completed = false;
 
         try {
-            ResponseEntity<?> response = processPullRequest(payload);
+            ResponseEntity<?> response = processPullRequest(payload, projectConfig, deliveryId);
             completed = response.getStatusCode().is2xxSuccessful();
             return response;
 
         } catch (RestClientException exception) {
             log.error("GitHub API request failed for delivery {}: {}",
                     deliveryId, exception.getMessage());
+            persistPullRequestReview(projectConfig, payload, "FAILED", "", "GitHub API request failed", deliveryId, "");
             return error(502, "An upstream GitHub API request failed.");
+
+            } catch (AiProviderException exception) {
+                log.error("AI review provider failed for delivery {}: {}",
+                    deliveryId, exception.getMessage());
+                if (exception.getMessage() != null
+                    && exception.getMessage().contains("API key is missing")) {
+                return error(503, "The AI review service is not configured.");
+                }
+                persistPullRequestReview(projectConfig, payload, "FAILED", "", "AI provider request failed", deliveryId, "");
+                return error(502, "The AI review provider failed to produce a valid review.");
 
         } catch (IllegalArgumentException exception) {
             log.warn("Invalid pull request data for delivery {}: {}",
@@ -148,31 +184,37 @@ public class GitHubWebhookController {
             log.error("AI review could not be completed for delivery {}: {}",
                     deliveryId, exception.getMessage());
 
-            if (exception.getMessage() != null
-                    && exception.getMessage().contains("API key is missing")) {
-                return error(503, "The AI review service is not configured.");
-            }
-
             return error(502, "The AI review service returned an invalid response.");
 
         } catch (Exception exception) {
             log.error("Unexpected webhook processing failure for delivery {}.",
                     deliveryId, exception);
+            persistPullRequestReview(projectConfig, payload, "FAILED", "", "Unexpected webhook processing failure", deliveryId, "");
             return error(500, "An internal error occurred while processing the webhook.");
 
         } finally {
             if (completed) {
-                completeDelivery(deliveryId);
+                deliveryStore.complete(deliveryId);
             } else {
-                releaseDelivery(deliveryId);
+                deliveryStore.release(deliveryId);
             }
         }
     }
 
-    private ResponseEntity<?> processPullRequest(JsonNode payload) {
+    private ResponseEntity<?> processPullRequest(JsonNode payload, JsonNode projectConfig, String deliveryId) {
 
-        if (token.isBlank()) {
-            return error(503, "GitHub API token is not configured.");
+        String githubToken = projectConfig.path("github_token").asText("");
+        String groqApiKey = projectConfig.path("groq_api_key").asText("");
+        String groqModel = projectConfig.path("groq_model").asText("openai/gpt-oss-20b");
+        boolean projectSpecific = projectConfig.path("project_id").isTextual();
+        if (projectSpecific && githubToken.isBlank()) {
+            return error(503, "Project GitHub API token is not configured.");
+        }
+        if (projectSpecific && groqApiKey.isBlank()) {
+            return error(503, "Project Groq API key is not configured.");
+        }
+        if (!projectConfig.path("ai_enabled").asBoolean(false)) {
+            return ResponseEntity.ok(Map.of("status", "ai_review_disabled"));
         }
 
         String fullName = payload.path("repository")
@@ -181,35 +223,56 @@ public class GitHubWebhookController {
         String[] parts = fullName.split("/", 2);
 
         if (parts.length != 2
-                || parts[0].isBlank()
-                || parts[1].isBlank()) {
+                || !parts[0].matches("[A-Za-z0-9_.-]{1,100}")
+            || !parts[1].matches("[A-Za-z0-9_.-]{1,100}")
+            || parts[0].equals(".") || parts[0].equals("..")
+            || parts[1].equals(".") || parts[1].equals("..")) {
             return error(400, "Invalid repository information.");
+        }
+
+        if (githubApiClient.isAllowListConfigured() && !githubApiClient.isRepositoryAllowed(fullName)) {
+            return error(403, "This repository is not allowed for automated reviews.");
         }
 
         String owner = parts[0];
         String repo = parts[1];
 
         JsonNode pullRequest = payload.path("pull_request");
-        int number = pullRequest.path("number")
-                .asInt(payload.path("number").asInt());
+        JsonNode numberNode = pullRequest.path("number");
+        int number = numberNode.isIntegralNumber() ? numberNode.asInt(-1) : -1;
+        String headSha = pullRequest.path("head").path("sha").asText("");
+        String title = pullRequest.path("title").asText("");
+        String description = pullRequest.path("body").isNull()
+            ? "" : pullRequest.path("body").asText("");
 
-        if (number <= 0) {
+        if (!pullRequest.isObject() || number <= 0
+            || !headSha.matches("[A-Fa-f0-9]{40,64}")
+            || !pullRequest.path("title").isTextual() || title.isBlank()
+            || title.length() > 500
+            || (!pullRequest.path("body").isNull()
+                && !pullRequest.path("body").isTextual())
+            || description.length() > 10_000) {
             return error(400, "Invalid pull request number.");
         }
 
-        String diff = githubClient.get()
-                .uri("/repos/{owner}/{repo}/pulls/{number}",
-                        owner, repo, number)
-                .header("Accept", "application/vnd.github.v3.diff")
-                .retrieve()
-                .body(String.class);
+        linkPullRequest(projectConfig, payload);
+        persistPullRequestReview(projectConfig, payload, "RUNNING", "", "", deliveryId, "");
+        String diff = projectSpecific
+                ? githubApiClient.fetchDiff(owner, repo, number, githubToken)
+                : githubApiClient.fetchDiff(owner, repo, number);
 
         if (diff == null || diff.isBlank()) {
             return ResponseEntity.ok(Map.of("status", "empty_diff"));
         }
 
-        String title = pullRequest.path("title").asText("");
-        String description = pullRequest.path("body").asText("");
+        String marker = "<!-- forge-ai-review:" + fullName.toLowerCase()
+                + "#" + number + ":" + headSha.toLowerCase() + " -->";
+        boolean alreadyPosted = projectSpecific
+                ? githubApiClient.hasExistingReviewComment(owner, repo, number, marker, githubToken)
+                : githubApiClient.hasExistingReviewComment(owner, repo, number, marker);
+        if (alreadyPosted) {
+            return ResponseEntity.ok(Map.of("status", "review_already_posted"));
+        }
 
         String context = """
                 Repository: %s
@@ -218,15 +281,22 @@ public class GitHubWebhookController {
                 Description: %s
                 """.formatted(fullName, number, title, description);
 
-        JsonNode review = aiReviewClient.review(diff, context);
-        String comment = buildReviewComment(review);
+        JsonNode review = projectSpecific
+                ? aiReviewClient.review(diff, context, groqApiKey, groqModel)
+                : aiReviewClient.review(diff, context);
+        String comment = buildReviewComment(review) + "\n\n" + marker;
+        if (comment.length() > 25_000) {
+            return error(422, "The generated review is too large to post.");
+        }
 
-        githubClient.post()
-                .uri("/repos/{owner}/{repo}/issues/{number}/comments",
-                        owner, repo, number)
-                .body(Map.of("body", comment))
-                .retrieve()
-                .toBodilessEntity();
+        JsonNode postedComment;
+        if (projectSpecific) {
+            postedComment = githubApiClient.postReviewComment(owner, repo, number, comment, githubToken);
+        } else {
+            postedComment = githubApiClient.postReviewComment(owner, repo, number, comment);
+        }
+        String commentUrl = postedComment == null ? "" : postedComment.path("html_url").asText(postedComment.path("url").asText(""));
+        persistPullRequestReview(projectConfig, payload, "COMPLETED", review.path("summary").asText(""), "", deliveryId, commentUrl);
 
         log.info("Posted AI review for {}/{} PR #{}.",
                 owner, repo, number);
@@ -238,15 +308,72 @@ public class GitHubWebhookController {
         ));
     }
 
+    private void persistPullRequestReview(JsonNode projectConfig, JsonNode payload, String status, String summary, String errorMessage, String deliveryId) {
+        persistPullRequestReview(projectConfig, payload, status, summary, errorMessage, deliveryId, "");
+    }
+
+    private void persistPullRequestReview(JsonNode projectConfig, JsonNode payload, String status, String summary, String errorMessage, String deliveryId, String commentUrl) {
+        if (projectConfig == null) return;
+        String projectId = projectConfig.path("project_id").asText("");
+        String workspaceId = projectConfig.path("workspace_id").asText("");
+        if (projectId.isBlank() || workspaceId.isBlank()) return;
+        JsonNode pr = payload.path("pull_request");
+        String repo = payload.path("repository").path("full_name").asText("").toLowerCase();
+        int number = pr.path("number").asInt(-1);
+        String sha = pr.path("head").path("sha").asText("");
+        if (number <= 0 || sha.isBlank()) return;
+        Map<String, Object> body = Map.of(
+                "project_id", projectId, "workspace_id", workspaceId,
+                "repository", repo, "pull_request_number", number, "head_sha", sha,
+                "delivery_id", deliveryId == null ? "" : deliveryId,
+                "status", status, "summary", summary == null ? "" : summary,
+                "comment_url", commentUrl == null ? "" : commentUrl, "error_message", errorMessage == null ? "" : errorMessage
+        );
+        try {
+            gatewayClient.post().uri("/internal/pull-request/review")
+                    .header("X-Forge-MCP-Internal-Token", mcpInternalToken)
+                    .body(body).retrieve().toBodilessEntity();
+        } catch (RestClientException exception) {
+            log.error("Could not persist pull request review lifecycle for {}/{}", repo, number);
+        }
+    }
+
+    private void linkPullRequest(JsonNode projectConfig, JsonNode payload) {
+        if (projectConfig == null) return;
+        String projectId = projectConfig.path("project_id").asText("");
+        String workspaceId = projectConfig.path("workspace_id").asText("");
+        if (projectId.isBlank() || workspaceId.isBlank()) return;
+        JsonNode pr = payload.path("pull_request");
+        int number = pr.path("number").asInt(-1);
+        String sha = pr.path("head").path("sha").asText("");
+        if (number <= 0 || sha.isBlank()) return;
+        Map<String, Object> body = Map.of(
+                "project_id", projectId, "workspace_id", workspaceId, "task_id", "",
+                "repository", payload.path("repository").path("full_name").asText("").toLowerCase(),
+                "pull_request_number", number, "head_sha", sha
+        );
+        try {
+            gatewayClient.post().uri("/internal/pull-request/link")
+                    .header("X-Forge-MCP-Internal-Token", mcpInternalToken)
+                    .body(body).retrieve().toBodilessEntity();
+        } catch (RestClientException exception) {
+            log.error("Could not persist pull request link");
+        }
+    }
+
     private boolean verifySignature(byte[] body, String signature) {
-        if (signature == null || !signature.startsWith("sha256=")) {
+        return verifySignature(body, signature, webhookSecret);
+    }
+
+    private boolean verifySignature(byte[] body, String signature, String secret) {
+        if (signature == null || !signature.matches("sha256=[0-9a-f]{64}")) {
             return false;
         }
 
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(
-                    webhookSecret.getBytes(StandardCharsets.UTF_8),
+                    secret.getBytes(StandardCharsets.UTF_8),
                     "HmacSHA256"
             ));
 
@@ -260,46 +387,6 @@ public class GitHubWebhookController {
         } catch (Exception exception) {
             log.error("Unable to verify GitHub webhook signature.", exception);
             return false;
-        }
-    }
-
-    private synchronized boolean claimDelivery(String deliveryId) {
-        pruneCompletedDeliveries();
-
-        if (completedDeliveries.containsKey(deliveryId)
-                || inFlightDeliveries.contains(deliveryId)) {
-            return false;
-        }
-
-        inFlightDeliveries.add(deliveryId);
-        return true;
-    }
-
-    private synchronized void completeDelivery(String deliveryId) {
-        inFlightDeliveries.remove(deliveryId);
-        completedDeliveries.put(deliveryId, System.currentTimeMillis());
-        pruneCompletedDeliveries();
-    }
-
-    private synchronized void releaseDelivery(String deliveryId) {
-        inFlightDeliveries.remove(deliveryId);
-    }
-
-    private void pruneCompletedDeliveries() {
-        long cutoff = System.currentTimeMillis() - DELIVERY_TTL_MS;
-
-        Iterator<Map.Entry<String, Long>> iterator =
-                completedDeliveries.entrySet().iterator();
-
-        while (iterator.hasNext()) {
-            if (iterator.next().getValue() < cutoff) {
-                iterator.remove();
-            }
-        }
-
-        while (completedDeliveries.size() > MAX_CACHED_DELIVERIES) {
-            String oldest = completedDeliveries.keySet().iterator().next();
-            completedDeliveries.remove(oldest);
         }
     }
 
@@ -356,5 +443,16 @@ public class GitHubWebhookController {
 
         comment.append("---\n*Generated by Forge AI Review.*");
         return comment.toString();
+    }
+
+    private JsonNode lookupProjectConfig(String fullName) {
+        if (mcpInternalToken.isBlank()) {
+            throw new RestClientException("MCP internal token is not configured.");
+        }
+        return gatewayClient.get()
+                .uri("/internal/project-integration/repository/{repository}", fullName)
+                .header("X-Forge-MCP-Internal-Token", mcpInternalToken)
+                .retrieve()
+                .body(JsonNode.class);
     }
 }

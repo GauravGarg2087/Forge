@@ -16,6 +16,17 @@ type MemberEvent struct {
 	IsActive  bool   `json:"is_active"`
 }
 
+type WorkspaceMembershipEvent struct {
+	EventType   string `json:"event_type"`
+	WorkspaceID string `json:"workspace_id"`
+	MemberID    string `json:"member_id"`
+}
+
+type WorkspaceDeletedEvent struct {
+	EventType   string `json:"event_type"`
+	WorkspaceID string `json:"workspace_id"`
+}
+
 type Publisher struct {
 	channel *amqp.Channel
 }
@@ -62,10 +73,27 @@ func (p *Publisher) PublishMemberEvent(event MemberEvent) error {
 		false,
 		false,
 		amqp.Publishing{
-			ContentType: "application/json",
-			Body:        body,
+			ContentType:  "application/json",
+			DeliveryMode: amqp.Persistent,
+			Body:         body,
 		},
 	)
+}
+
+func (p *Publisher) PublishWorkspaceMembershipRevoked(event WorkspaceMembershipEvent) error {
+	body, err := json.Marshal(event)
+	if err != nil {
+		return err
+	}
+	return p.channel.Publish("forge.events", "workspace.membership.revoked", false, false, amqp.Publishing{ContentType: "application/json", DeliveryMode: amqp.Persistent, Body: body})
+}
+
+func (p *Publisher) PublishWorkspaceDeleted(event WorkspaceDeletedEvent) error {
+	body, err := json.Marshal(event)
+	if err != nil {
+		return err
+	}
+	return p.channel.Publish("forge.events", "workspace.deleted", false, false, amqp.Publishing{ContentType: "application/json", DeliveryMode: amqp.Persistent, Body: body})
 }
 
 func (p *Publisher) Close() {

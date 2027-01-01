@@ -24,20 +24,26 @@ The MCP service exposes Forge task-management tools and automated GitHub pull re
 
 Never commit credentials or secrets.
 
+## Implemented tools
+
+The MCP endpoint registers `list_projects`, `list_tasks`, `my_tasks`, `get_task`, `search_tasks`, `create_task`, `update_task`, `assign_task`, `add_comment`, and `handoff_task`. `review_pull_request` accepts a supplied diff and calls the configured AI provider. Triage, Standup, and Nudge agents remain planned.
+
 ## Run locally
 
-From services/mcp:
+From the repository root, copy `services/mcp/.env.example` to `services/mcp/.env` if you do not already have a local file. Configure its values locally; keep `.env` ignored. In a terminal, load the file without echoing values and start the server:
 
-```bash
-read -rsp "Groq API key: " GROQ_API_KEY; echo
-export GROQ_API_KEY
-read -rsp "GitHub token: " GITHUB_TOKEN; echo
-export GITHUB_TOKEN
-read -rsp "Webhook secret: " GITHUB_WEBHOOK_SECRET; echo
-export GITHUB_WEBHOOK_SECRET
+```sh
+set -a
+. services/mcp/.env
+set +a
+cd services/mcp
+mvn test
 mvn spring-boot:run
-The service listens on port 8081.
-GitHub webhook setup
+```
+
+The MCP endpoint is `/mcp` on port 8081. Task tools require a running Gateway and a locally configured token. GitHub reviews additionally require the AI provider key, GitHub API token, and webhook signing secret.
+
+## GitHub webhook setup
 1. Open repository Settings > Webhooks.
 2. Set the payload URL to https://YOUR_PUBLIC_HOST/github/webhook.
 3. Select application/json.
@@ -58,6 +64,14 @@ For pull_request events with actions opened, synchronize and reopened, Forge:
 5. Validates the structured review.
 6. Posts the review as a GitHub pull request comment.
 Other events and actions are ignored.
+
+## Verified end-to-end test
+
+- Repository: [forge-webhook-test](https://github.com/GauravGarg2087/forge-webhook-test); [test PR #1](https://github.com/GauravGarg2087/forge-webhook-test/pull/1).
+- Webhook response: `{"pull_request":1,"status":"review_posted","repository":"GauravGarg2087/forge-webhook-test"}`.
+- The Groq-generated review was successfully posted as a GitHub pull request comment.
+- Local configuration requires `GITHUB_WEBHOOK_SECRET`, `GITHUB_TOKEN`, and `GROQ_API_KEY`. The GitHub token needs permission to read pull requests and create issue comments (Issues: write or Pull requests: write) in the test repository. Keep all credentials in the ignored local `.env` file.
+
 Duplicate protection
 Completed and in-progress delivery IDs are tracked in memory.
 - Duplicate or simultaneous deliveries are ignored.

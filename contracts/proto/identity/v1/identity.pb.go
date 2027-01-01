@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.34.2
 // 	protoc        v3.21.12
-// source: identity/v1/identity.proto
+// source: contracts/proto/identity/v1/identity.proto
 
 package identityv1
 
@@ -57,11 +57,11 @@ func (x Role) String() string {
 }
 
 func (Role) Descriptor() protoreflect.EnumDescriptor {
-	return file_identity_v1_identity_proto_enumTypes[0].Descriptor()
+	return file_contracts_proto_identity_v1_identity_proto_enumTypes[0].Descriptor()
 }
 
 func (Role) Type() protoreflect.EnumType {
-	return &file_identity_v1_identity_proto_enumTypes[0]
+	return &file_contracts_proto_identity_v1_identity_proto_enumTypes[0]
 }
 
 func (x Role) Number() protoreflect.EnumNumber {
@@ -70,7 +70,7 @@ func (x Role) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Role.Descriptor instead.
 func (Role) EnumDescriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{0}
+	return file_contracts_proto_identity_v1_identity_proto_rawDescGZIP(), []int{0}
 }
 
 // A member is a person registered with IMG Forge.
@@ -89,7 +89,7 @@ type Member struct {
 func (x *Member) Reset() {
 	*x = Member{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_identity_v1_identity_proto_msgTypes[0]
+		mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[0]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -102,7 +102,7 @@ func (x *Member) String() string {
 func (*Member) ProtoMessage() {}
 
 func (x *Member) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_v1_identity_proto_msgTypes[0]
+	mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[0]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -115,7 +115,7 @@ func (x *Member) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Member.ProtoReflect.Descriptor instead.
 func (*Member) Descriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{0}
+	return file_contracts_proto_identity_v1_identity_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Member) GetId() string {
@@ -167,7 +167,7 @@ type MemberRole struct {
 func (x *MemberRole) Reset() {
 	*x = MemberRole{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_identity_v1_identity_proto_msgTypes[1]
+		mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[1]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -180,7 +180,7 @@ func (x *MemberRole) String() string {
 func (*MemberRole) ProtoMessage() {}
 
 func (x *MemberRole) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_v1_identity_proto_msgTypes[1]
+	mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[1]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -193,7 +193,7 @@ func (x *MemberRole) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MemberRole.ProtoReflect.Descriptor instead.
 func (*MemberRole) Descriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{1}
+	return file_contracts_proto_identity_v1_identity_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *MemberRole) GetMemberId() string {
@@ -229,7 +229,7 @@ type GetMemberRequest struct {
 func (x *GetMemberRequest) Reset() {
 	*x = GetMemberRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_identity_v1_identity_proto_msgTypes[2]
+		mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[2]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -242,7 +242,7 @@ func (x *GetMemberRequest) String() string {
 func (*GetMemberRequest) ProtoMessage() {}
 
 func (x *GetMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_v1_identity_proto_msgTypes[2]
+	mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[2]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -255,7 +255,7 @@ func (x *GetMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMemberRequest.ProtoReflect.Descriptor instead.
 func (*GetMemberRequest) Descriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{2}
+	return file_contracts_proto_identity_v1_identity_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetMemberRequest) GetMemberId() string {
@@ -276,7 +276,7 @@ type GetMemberResponse struct {
 func (x *GetMemberResponse) Reset() {
 	*x = GetMemberResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_identity_v1_identity_proto_msgTypes[3]
+		mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[3]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -289,7 +289,7 @@ func (x *GetMemberResponse) String() string {
 func (*GetMemberResponse) ProtoMessage() {}
 
 func (x *GetMemberResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_v1_identity_proto_msgTypes[3]
+	mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[3]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -302,7 +302,7 @@ func (x *GetMemberResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMemberResponse.ProtoReflect.Descriptor instead.
 func (*GetMemberResponse) Descriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{3}
+	return file_contracts_proto_identity_v1_identity_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetMemberResponse) GetMember() *Member {
@@ -324,7 +324,7 @@ type ValidateTokenRequest struct {
 func (x *ValidateTokenRequest) Reset() {
 	*x = ValidateTokenRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_identity_v1_identity_proto_msgTypes[4]
+		mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[4]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -337,7 +337,7 @@ func (x *ValidateTokenRequest) String() string {
 func (*ValidateTokenRequest) ProtoMessage() {}
 
 func (x *ValidateTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_v1_identity_proto_msgTypes[4]
+	mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[4]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -350,7 +350,7 @@ func (x *ValidateTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateTokenRequest.ProtoReflect.Descriptor instead.
 func (*ValidateTokenRequest) Descriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{4}
+	return file_contracts_proto_identity_v1_identity_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ValidateTokenRequest) GetToken() string {
@@ -373,7 +373,7 @@ type ValidateTokenResponse struct {
 func (x *ValidateTokenResponse) Reset() {
 	*x = ValidateTokenResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_identity_v1_identity_proto_msgTypes[5]
+		mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[5]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -386,7 +386,7 @@ func (x *ValidateTokenResponse) String() string {
 func (*ValidateTokenResponse) ProtoMessage() {}
 
 func (x *ValidateTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_v1_identity_proto_msgTypes[5]
+	mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[5]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -399,7 +399,7 @@ func (x *ValidateTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateTokenResponse.ProtoReflect.Descriptor instead.
 func (*ValidateTokenResponse) Descriptor() ([]byte, []int) {
-	return file_identity_v1_identity_proto_rawDescGZIP(), []int{5}
+	return file_contracts_proto_identity_v1_identity_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ValidateTokenResponse) GetValid() bool {
@@ -423,10 +423,137 @@ func (x *ValidateTokenResponse) GetRoles() []*MemberRole {
 	return nil
 }
 
-var File_identity_v1_identity_proto protoreflect.FileDescriptor
+type ValidateWorkspaceAccessRequest struct {
+	state         protoimpl.MessageState
+	sizeCache     protoimpl.SizeCache
+	unknownFields protoimpl.UnknownFields
 
-var file_identity_v1_identity_proto_rawDesc = []byte{
-	0x0a, 0x1a, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x2f, 0x76, 0x31, 0x2f, 0x69, 0x64,
+	MemberId    string `protobuf:"bytes,1,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
+	WorkspaceId string `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+}
+
+func (x *ValidateWorkspaceAccessRequest) Reset() {
+	*x = ValidateWorkspaceAccessRequest{}
+	if protoimpl.UnsafeEnabled {
+		mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[6]
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		ms.StoreMessageInfo(mi)
+	}
+}
+
+func (x *ValidateWorkspaceAccessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ValidateWorkspaceAccessRequest) ProtoMessage() {}
+
+func (x *ValidateWorkspaceAccessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[6]
+	if protoimpl.UnsafeEnabled && x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ValidateWorkspaceAccessRequest.ProtoReflect.Descriptor instead.
+func (*ValidateWorkspaceAccessRequest) Descriptor() ([]byte, []int) {
+	return file_contracts_proto_identity_v1_identity_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ValidateWorkspaceAccessRequest) GetMemberId() string {
+	if x != nil {
+		return x.MemberId
+	}
+	return ""
+}
+
+func (x *ValidateWorkspaceAccessRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+type ValidateWorkspaceAccessResponse struct {
+	state         protoimpl.MessageState
+	sizeCache     protoimpl.SizeCache
+	unknownFields protoimpl.UnknownFields
+
+	IsMember          bool   `protobuf:"varint,1,opt,name=is_member,json=isMember,proto3" json:"is_member,omitempty"`
+	Role              string `protobuf:"bytes,2,opt,name=role,proto3" json:"role,omitempty"`
+	CanCreateProjects bool   `protobuf:"varint,3,opt,name=can_create_projects,json=canCreateProjects,proto3" json:"can_create_projects,omitempty"`
+	CanCreateTasks    bool   `protobuf:"varint,4,opt,name=can_create_tasks,json=canCreateTasks,proto3" json:"can_create_tasks,omitempty"`
+}
+
+func (x *ValidateWorkspaceAccessResponse) Reset() {
+	*x = ValidateWorkspaceAccessResponse{}
+	if protoimpl.UnsafeEnabled {
+		mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[7]
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		ms.StoreMessageInfo(mi)
+	}
+}
+
+func (x *ValidateWorkspaceAccessResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ValidateWorkspaceAccessResponse) ProtoMessage() {}
+
+func (x *ValidateWorkspaceAccessResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_contracts_proto_identity_v1_identity_proto_msgTypes[7]
+	if protoimpl.UnsafeEnabled && x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ValidateWorkspaceAccessResponse.ProtoReflect.Descriptor instead.
+func (*ValidateWorkspaceAccessResponse) Descriptor() ([]byte, []int) {
+	return file_contracts_proto_identity_v1_identity_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ValidateWorkspaceAccessResponse) GetIsMember() bool {
+	if x != nil {
+		return x.IsMember
+	}
+	return false
+}
+
+func (x *ValidateWorkspaceAccessResponse) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
+func (x *ValidateWorkspaceAccessResponse) GetCanCreateProjects() bool {
+	if x != nil {
+		return x.CanCreateProjects
+	}
+	return false
+}
+
+func (x *ValidateWorkspaceAccessResponse) GetCanCreateTasks() bool {
+	if x != nil {
+		return x.CanCreateTasks
+	}
+	return false
+}
+
+var File_contracts_proto_identity_v1_identity_proto protoreflect.FileDescriptor
+
+var file_contracts_proto_identity_v1_identity_proto_rawDesc = []byte{
+	0x0a, 0x2a, 0x63, 0x6f, 0x6e, 0x74, 0x72, 0x61, 0x63, 0x74, 0x73, 0x2f, 0x70, 0x72, 0x6f, 0x74,
+	0x6f, 0x2f, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x2f, 0x76, 0x31, 0x2f, 0x69, 0x64,
 	0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x12, 0x11, 0x66, 0x6f,
 	0x72, 0x67, 0x65, 0x2e, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x2e, 0x76, 0x31, 0x22,
 	0x7e, 0x0a, 0x06, 0x4d, 0x65, 0x6d, 0x62, 0x65, 0x72, 0x12, 0x0e, 0x0a, 0x02, 0x69, 0x64, 0x18,
@@ -464,76 +591,106 @@ var file_identity_v1_identity_proto_rawDesc = []byte{
 	0x12, 0x33, 0x0a, 0x05, 0x72, 0x6f, 0x6c, 0x65, 0x73, 0x18, 0x03, 0x20, 0x03, 0x28, 0x0b, 0x32,
 	0x1d, 0x2e, 0x66, 0x6f, 0x72, 0x67, 0x65, 0x2e, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79,
 	0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x65, 0x6d, 0x62, 0x65, 0x72, 0x52, 0x6f, 0x6c, 0x65, 0x52, 0x05,
-	0x72, 0x6f, 0x6c, 0x65, 0x73, 0x2a, 0x51, 0x0a, 0x04, 0x52, 0x6f, 0x6c, 0x65, 0x12, 0x14, 0x0a,
-	0x10, 0x52, 0x4f, 0x4c, 0x45, 0x5f, 0x55, 0x4e, 0x53, 0x50, 0x45, 0x43, 0x49, 0x46, 0x49, 0x45,
-	0x44, 0x10, 0x00, 0x12, 0x0e, 0x0a, 0x0a, 0x52, 0x4f, 0x4c, 0x45, 0x5f, 0x41, 0x44, 0x4d, 0x49,
-	0x4e, 0x10, 0x01, 0x12, 0x0f, 0x0a, 0x0b, 0x52, 0x4f, 0x4c, 0x45, 0x5f, 0x4d, 0x45, 0x4e, 0x54,
-	0x4f, 0x52, 0x10, 0x02, 0x12, 0x12, 0x0a, 0x0e, 0x52, 0x4f, 0x4c, 0x45, 0x5f, 0x44, 0x45, 0x56,
-	0x45, 0x4c, 0x4f, 0x50, 0x45, 0x52, 0x10, 0x03, 0x32, 0xcd, 0x01, 0x0a, 0x0f, 0x49, 0x64, 0x65,
-	0x6e, 0x74, 0x69, 0x74, 0x79, 0x53, 0x65, 0x72, 0x76, 0x69, 0x63, 0x65, 0x12, 0x56, 0x0a, 0x09,
-	0x47, 0x65, 0x74, 0x4d, 0x65, 0x6d, 0x62, 0x65, 0x72, 0x12, 0x23, 0x2e, 0x66, 0x6f, 0x72, 0x67,
-	0x65, 0x2e, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x2e, 0x76, 0x31, 0x2e, 0x47, 0x65,
-	0x74, 0x4d, 0x65, 0x6d, 0x62, 0x65, 0x72, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x24,
-	0x2e, 0x66, 0x6f, 0x72, 0x67, 0x65, 0x2e, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x2e,
-	0x76, 0x31, 0x2e, 0x47, 0x65, 0x74, 0x4d, 0x65, 0x6d, 0x62, 0x65, 0x72, 0x52, 0x65, 0x73, 0x70,
-	0x6f, 0x6e, 0x73, 0x65, 0x12, 0x62, 0x0a, 0x0d, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x65,
-	0x54, 0x6f, 0x6b, 0x65, 0x6e, 0x12, 0x27, 0x2e, 0x66, 0x6f, 0x72, 0x67, 0x65, 0x2e, 0x69, 0x64,
+	0x72, 0x6f, 0x6c, 0x65, 0x73, 0x22, 0x60, 0x0a, 0x1e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74,
+	0x65, 0x57, 0x6f, 0x72, 0x6b, 0x73, 0x70, 0x61, 0x63, 0x65, 0x41, 0x63, 0x63, 0x65, 0x73, 0x73,
+	0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x12, 0x1b, 0x0a, 0x09, 0x6d, 0x65, 0x6d, 0x62, 0x65,
+	0x72, 0x5f, 0x69, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x52, 0x08, 0x6d, 0x65, 0x6d, 0x62,
+	0x65, 0x72, 0x49, 0x64, 0x12, 0x21, 0x0a, 0x0c, 0x77, 0x6f, 0x72, 0x6b, 0x73, 0x70, 0x61, 0x63,
+	0x65, 0x5f, 0x69, 0x64, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x52, 0x0b, 0x77, 0x6f, 0x72, 0x6b,
+	0x73, 0x70, 0x61, 0x63, 0x65, 0x49, 0x64, 0x22, 0xac, 0x01, 0x0a, 0x1f, 0x56, 0x61, 0x6c, 0x69,
+	0x64, 0x61, 0x74, 0x65, 0x57, 0x6f, 0x72, 0x6b, 0x73, 0x70, 0x61, 0x63, 0x65, 0x41, 0x63, 0x63,
+	0x65, 0x73, 0x73, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x1b, 0x0a, 0x09, 0x69,
+	0x73, 0x5f, 0x6d, 0x65, 0x6d, 0x62, 0x65, 0x72, 0x18, 0x01, 0x20, 0x01, 0x28, 0x08, 0x52, 0x08,
+	0x69, 0x73, 0x4d, 0x65, 0x6d, 0x62, 0x65, 0x72, 0x12, 0x12, 0x0a, 0x04, 0x72, 0x6f, 0x6c, 0x65,
+	0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x52, 0x04, 0x72, 0x6f, 0x6c, 0x65, 0x12, 0x2e, 0x0a, 0x13,
+	0x63, 0x61, 0x6e, 0x5f, 0x63, 0x72, 0x65, 0x61, 0x74, 0x65, 0x5f, 0x70, 0x72, 0x6f, 0x6a, 0x65,
+	0x63, 0x74, 0x73, 0x18, 0x03, 0x20, 0x01, 0x28, 0x08, 0x52, 0x11, 0x63, 0x61, 0x6e, 0x43, 0x72,
+	0x65, 0x61, 0x74, 0x65, 0x50, 0x72, 0x6f, 0x6a, 0x65, 0x63, 0x74, 0x73, 0x12, 0x28, 0x0a, 0x10,
+	0x63, 0x61, 0x6e, 0x5f, 0x63, 0x72, 0x65, 0x61, 0x74, 0x65, 0x5f, 0x74, 0x61, 0x73, 0x6b, 0x73,
+	0x18, 0x04, 0x20, 0x01, 0x28, 0x08, 0x52, 0x0e, 0x63, 0x61, 0x6e, 0x43, 0x72, 0x65, 0x61, 0x74,
+	0x65, 0x54, 0x61, 0x73, 0x6b, 0x73, 0x2a, 0x51, 0x0a, 0x04, 0x52, 0x6f, 0x6c, 0x65, 0x12, 0x14,
+	0x0a, 0x10, 0x52, 0x4f, 0x4c, 0x45, 0x5f, 0x55, 0x4e, 0x53, 0x50, 0x45, 0x43, 0x49, 0x46, 0x49,
+	0x45, 0x44, 0x10, 0x00, 0x12, 0x0e, 0x0a, 0x0a, 0x52, 0x4f, 0x4c, 0x45, 0x5f, 0x41, 0x44, 0x4d,
+	0x49, 0x4e, 0x10, 0x01, 0x12, 0x0f, 0x0a, 0x0b, 0x52, 0x4f, 0x4c, 0x45, 0x5f, 0x4d, 0x45, 0x4e,
+	0x54, 0x4f, 0x52, 0x10, 0x02, 0x12, 0x12, 0x0a, 0x0e, 0x52, 0x4f, 0x4c, 0x45, 0x5f, 0x44, 0x45,
+	0x56, 0x45, 0x4c, 0x4f, 0x50, 0x45, 0x52, 0x10, 0x03, 0x32, 0xd0, 0x02, 0x0a, 0x0f, 0x49, 0x64,
+	0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x53, 0x65, 0x72, 0x76, 0x69, 0x63, 0x65, 0x12, 0x56, 0x0a,
+	0x09, 0x47, 0x65, 0x74, 0x4d, 0x65, 0x6d, 0x62, 0x65, 0x72, 0x12, 0x23, 0x2e, 0x66, 0x6f, 0x72,
+	0x67, 0x65, 0x2e, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x2e, 0x76, 0x31, 0x2e, 0x47,
+	0x65, 0x74, 0x4d, 0x65, 0x6d, 0x62, 0x65, 0x72, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a,
+	0x24, 0x2e, 0x66, 0x6f, 0x72, 0x67, 0x65, 0x2e, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79,
+	0x2e, 0x76, 0x31, 0x2e, 0x47, 0x65, 0x74, 0x4d, 0x65, 0x6d, 0x62, 0x65, 0x72, 0x52, 0x65, 0x73,
+	0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x62, 0x0a, 0x0d, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74,
+	0x65, 0x54, 0x6f, 0x6b, 0x65, 0x6e, 0x12, 0x27, 0x2e, 0x66, 0x6f, 0x72, 0x67, 0x65, 0x2e, 0x69,
+	0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x2e, 0x76, 0x31, 0x2e, 0x56, 0x61, 0x6c, 0x69, 0x64,
+	0x61, 0x74, 0x65, 0x54, 0x6f, 0x6b, 0x65, 0x6e, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a,
+	0x28, 0x2e, 0x66, 0x6f, 0x72, 0x67, 0x65, 0x2e, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79,
+	0x2e, 0x76, 0x31, 0x2e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x65, 0x54, 0x6f, 0x6b, 0x65,
+	0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x80, 0x01, 0x0a, 0x17, 0x56, 0x61,
+	0x6c, 0x69, 0x64, 0x61, 0x74, 0x65, 0x57, 0x6f, 0x72, 0x6b, 0x73, 0x70, 0x61, 0x63, 0x65, 0x41,
+	0x63, 0x63, 0x65, 0x73, 0x73, 0x12, 0x31, 0x2e, 0x66, 0x6f, 0x72, 0x67, 0x65, 0x2e, 0x69, 0x64,
 	0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x2e, 0x76, 0x31, 0x2e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61,
-	0x74, 0x65, 0x54, 0x6f, 0x6b, 0x65, 0x6e, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x28,
-	0x2e, 0x66, 0x6f, 0x72, 0x67, 0x65, 0x2e, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x2e,
-	0x76, 0x31, 0x2e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x65, 0x54, 0x6f, 0x6b, 0x65, 0x6e,
-	0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x42, 0x2e, 0x5a, 0x2c, 0x66, 0x6f, 0x72, 0x67,
-	0x65, 0x2f, 0x63, 0x6f, 0x6e, 0x74, 0x72, 0x61, 0x63, 0x74, 0x73, 0x2f, 0x70, 0x72, 0x6f, 0x74,
-	0x6f, 0x2f, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x2f, 0x76, 0x31, 0x3b, 0x69, 0x64,
-	0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x76, 0x31, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
+	0x74, 0x65, 0x57, 0x6f, 0x72, 0x6b, 0x73, 0x70, 0x61, 0x63, 0x65, 0x41, 0x63, 0x63, 0x65, 0x73,
+	0x73, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x32, 0x2e, 0x66, 0x6f, 0x72, 0x67, 0x65,
+	0x2e, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x2e, 0x76, 0x31, 0x2e, 0x56, 0x61, 0x6c,
+	0x69, 0x64, 0x61, 0x74, 0x65, 0x57, 0x6f, 0x72, 0x6b, 0x73, 0x70, 0x61, 0x63, 0x65, 0x41, 0x63,
+	0x63, 0x65, 0x73, 0x73, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x42, 0x2e, 0x5a, 0x2c,
+	0x66, 0x6f, 0x72, 0x67, 0x65, 0x2f, 0x63, 0x6f, 0x6e, 0x74, 0x72, 0x61, 0x63, 0x74, 0x73, 0x2f,
+	0x70, 0x72, 0x6f, 0x74, 0x6f, 0x2f, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x2f, 0x76,
+	0x31, 0x3b, 0x69, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x74, 0x79, 0x76, 0x31, 0x62, 0x06, 0x70, 0x72,
+	0x6f, 0x74, 0x6f, 0x33,
 }
 
 var (
-	file_identity_v1_identity_proto_rawDescOnce sync.Once
-	file_identity_v1_identity_proto_rawDescData = file_identity_v1_identity_proto_rawDesc
+	file_contracts_proto_identity_v1_identity_proto_rawDescOnce sync.Once
+	file_contracts_proto_identity_v1_identity_proto_rawDescData = file_contracts_proto_identity_v1_identity_proto_rawDesc
 )
 
-func file_identity_v1_identity_proto_rawDescGZIP() []byte {
-	file_identity_v1_identity_proto_rawDescOnce.Do(func() {
-		file_identity_v1_identity_proto_rawDescData = protoimpl.X.CompressGZIP(file_identity_v1_identity_proto_rawDescData)
+func file_contracts_proto_identity_v1_identity_proto_rawDescGZIP() []byte {
+	file_contracts_proto_identity_v1_identity_proto_rawDescOnce.Do(func() {
+		file_contracts_proto_identity_v1_identity_proto_rawDescData = protoimpl.X.CompressGZIP(file_contracts_proto_identity_v1_identity_proto_rawDescData)
 	})
-	return file_identity_v1_identity_proto_rawDescData
+	return file_contracts_proto_identity_v1_identity_proto_rawDescData
 }
 
-var file_identity_v1_identity_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_identity_v1_identity_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
-var file_identity_v1_identity_proto_goTypes = []any{
-	(Role)(0),                     // 0: forge.identity.v1.Role
-	(*Member)(nil),                // 1: forge.identity.v1.Member
-	(*MemberRole)(nil),            // 2: forge.identity.v1.MemberRole
-	(*GetMemberRequest)(nil),      // 3: forge.identity.v1.GetMemberRequest
-	(*GetMemberResponse)(nil),     // 4: forge.identity.v1.GetMemberResponse
-	(*ValidateTokenRequest)(nil),  // 5: forge.identity.v1.ValidateTokenRequest
-	(*ValidateTokenResponse)(nil), // 6: forge.identity.v1.ValidateTokenResponse
+var file_contracts_proto_identity_v1_identity_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_contracts_proto_identity_v1_identity_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_contracts_proto_identity_v1_identity_proto_goTypes = []any{
+	(Role)(0),                               // 0: forge.identity.v1.Role
+	(*Member)(nil),                          // 1: forge.identity.v1.Member
+	(*MemberRole)(nil),                      // 2: forge.identity.v1.MemberRole
+	(*GetMemberRequest)(nil),                // 3: forge.identity.v1.GetMemberRequest
+	(*GetMemberResponse)(nil),               // 4: forge.identity.v1.GetMemberResponse
+	(*ValidateTokenRequest)(nil),            // 5: forge.identity.v1.ValidateTokenRequest
+	(*ValidateTokenResponse)(nil),           // 6: forge.identity.v1.ValidateTokenResponse
+	(*ValidateWorkspaceAccessRequest)(nil),  // 7: forge.identity.v1.ValidateWorkspaceAccessRequest
+	(*ValidateWorkspaceAccessResponse)(nil), // 8: forge.identity.v1.ValidateWorkspaceAccessResponse
 }
-var file_identity_v1_identity_proto_depIdxs = []int32{
+var file_contracts_proto_identity_v1_identity_proto_depIdxs = []int32{
 	0, // 0: forge.identity.v1.MemberRole.role:type_name -> forge.identity.v1.Role
 	1, // 1: forge.identity.v1.GetMemberResponse.member:type_name -> forge.identity.v1.Member
 	1, // 2: forge.identity.v1.ValidateTokenResponse.member:type_name -> forge.identity.v1.Member
 	2, // 3: forge.identity.v1.ValidateTokenResponse.roles:type_name -> forge.identity.v1.MemberRole
 	3, // 4: forge.identity.v1.IdentityService.GetMember:input_type -> forge.identity.v1.GetMemberRequest
 	5, // 5: forge.identity.v1.IdentityService.ValidateToken:input_type -> forge.identity.v1.ValidateTokenRequest
-	4, // 6: forge.identity.v1.IdentityService.GetMember:output_type -> forge.identity.v1.GetMemberResponse
-	6, // 7: forge.identity.v1.IdentityService.ValidateToken:output_type -> forge.identity.v1.ValidateTokenResponse
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
+	7, // 6: forge.identity.v1.IdentityService.ValidateWorkspaceAccess:input_type -> forge.identity.v1.ValidateWorkspaceAccessRequest
+	4, // 7: forge.identity.v1.IdentityService.GetMember:output_type -> forge.identity.v1.GetMemberResponse
+	6, // 8: forge.identity.v1.IdentityService.ValidateToken:output_type -> forge.identity.v1.ValidateTokenResponse
+	8, // 9: forge.identity.v1.IdentityService.ValidateWorkspaceAccess:output_type -> forge.identity.v1.ValidateWorkspaceAccessResponse
+	7, // [7:10] is the sub-list for method output_type
+	4, // [4:7] is the sub-list for method input_type
 	4, // [4:4] is the sub-list for extension type_name
 	4, // [4:4] is the sub-list for extension extendee
 	0, // [0:4] is the sub-list for field type_name
 }
 
-func init() { file_identity_v1_identity_proto_init() }
-func file_identity_v1_identity_proto_init() {
-	if File_identity_v1_identity_proto != nil {
+func init() { file_contracts_proto_identity_v1_identity_proto_init() }
+func file_contracts_proto_identity_v1_identity_proto_init() {
+	if File_contracts_proto_identity_v1_identity_proto != nil {
 		return
 	}
 	if !protoimpl.UnsafeEnabled {
-		file_identity_v1_identity_proto_msgTypes[0].Exporter = func(v any, i int) any {
+		file_contracts_proto_identity_v1_identity_proto_msgTypes[0].Exporter = func(v any, i int) any {
 			switch v := v.(*Member); i {
 			case 0:
 				return &v.state
@@ -545,7 +702,7 @@ func file_identity_v1_identity_proto_init() {
 				return nil
 			}
 		}
-		file_identity_v1_identity_proto_msgTypes[1].Exporter = func(v any, i int) any {
+		file_contracts_proto_identity_v1_identity_proto_msgTypes[1].Exporter = func(v any, i int) any {
 			switch v := v.(*MemberRole); i {
 			case 0:
 				return &v.state
@@ -557,7 +714,7 @@ func file_identity_v1_identity_proto_init() {
 				return nil
 			}
 		}
-		file_identity_v1_identity_proto_msgTypes[2].Exporter = func(v any, i int) any {
+		file_contracts_proto_identity_v1_identity_proto_msgTypes[2].Exporter = func(v any, i int) any {
 			switch v := v.(*GetMemberRequest); i {
 			case 0:
 				return &v.state
@@ -569,7 +726,7 @@ func file_identity_v1_identity_proto_init() {
 				return nil
 			}
 		}
-		file_identity_v1_identity_proto_msgTypes[3].Exporter = func(v any, i int) any {
+		file_contracts_proto_identity_v1_identity_proto_msgTypes[3].Exporter = func(v any, i int) any {
 			switch v := v.(*GetMemberResponse); i {
 			case 0:
 				return &v.state
@@ -581,7 +738,7 @@ func file_identity_v1_identity_proto_init() {
 				return nil
 			}
 		}
-		file_identity_v1_identity_proto_msgTypes[4].Exporter = func(v any, i int) any {
+		file_contracts_proto_identity_v1_identity_proto_msgTypes[4].Exporter = func(v any, i int) any {
 			switch v := v.(*ValidateTokenRequest); i {
 			case 0:
 				return &v.state
@@ -593,8 +750,32 @@ func file_identity_v1_identity_proto_init() {
 				return nil
 			}
 		}
-		file_identity_v1_identity_proto_msgTypes[5].Exporter = func(v any, i int) any {
+		file_contracts_proto_identity_v1_identity_proto_msgTypes[5].Exporter = func(v any, i int) any {
 			switch v := v.(*ValidateTokenResponse); i {
+			case 0:
+				return &v.state
+			case 1:
+				return &v.sizeCache
+			case 2:
+				return &v.unknownFields
+			default:
+				return nil
+			}
+		}
+		file_contracts_proto_identity_v1_identity_proto_msgTypes[6].Exporter = func(v any, i int) any {
+			switch v := v.(*ValidateWorkspaceAccessRequest); i {
+			case 0:
+				return &v.state
+			case 1:
+				return &v.sizeCache
+			case 2:
+				return &v.unknownFields
+			default:
+				return nil
+			}
+		}
+		file_contracts_proto_identity_v1_identity_proto_msgTypes[7].Exporter = func(v any, i int) any {
+			switch v := v.(*ValidateWorkspaceAccessResponse); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -610,19 +791,19 @@ func file_identity_v1_identity_proto_init() {
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: file_identity_v1_identity_proto_rawDesc,
+			RawDescriptor: file_contracts_proto_identity_v1_identity_proto_rawDesc,
 			NumEnums:      1,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_identity_v1_identity_proto_goTypes,
-		DependencyIndexes: file_identity_v1_identity_proto_depIdxs,
-		EnumInfos:         file_identity_v1_identity_proto_enumTypes,
-		MessageInfos:      file_identity_v1_identity_proto_msgTypes,
+		GoTypes:           file_contracts_proto_identity_v1_identity_proto_goTypes,
+		DependencyIndexes: file_contracts_proto_identity_v1_identity_proto_depIdxs,
+		EnumInfos:         file_contracts_proto_identity_v1_identity_proto_enumTypes,
+		MessageInfos:      file_contracts_proto_identity_v1_identity_proto_msgTypes,
 	}.Build()
-	File_identity_v1_identity_proto = out.File
-	file_identity_v1_identity_proto_rawDesc = nil
-	file_identity_v1_identity_proto_goTypes = nil
-	file_identity_v1_identity_proto_depIdxs = nil
+	File_contracts_proto_identity_v1_identity_proto = out.File
+	file_contracts_proto_identity_v1_identity_proto_rawDesc = nil
+	file_contracts_proto_identity_v1_identity_proto_goTypes = nil
+	file_contracts_proto_identity_v1_identity_proto_depIdxs = nil
 }

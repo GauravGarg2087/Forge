@@ -45,6 +45,11 @@ class IdentityServiceStub(object):
                 request_serializer=identity_dot_v1_dot_identity__pb2.ValidateTokenRequest.SerializeToString,
                 response_deserializer=identity_dot_v1_dot_identity__pb2.ValidateTokenResponse.FromString,
                 _registered_method=True)
+        self.ValidateWorkspaceAccess = channel.unary_unary(
+                '/forge.identity.v1.IdentityService/ValidateWorkspaceAccess',
+                request_serializer=identity_dot_v1_dot_identity__pb2.ValidateWorkspaceAccessRequest.SerializeToString,
+                response_deserializer=identity_dot_v1_dot_identity__pb2.ValidateWorkspaceAccessResponse.FromString,
+                _registered_method=True)
 
 
 class IdentityServiceServicer(object):
@@ -63,6 +68,12 @@ class IdentityServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def ValidateWorkspaceAccess(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_IdentityServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -75,6 +86,11 @@ def add_IdentityServiceServicer_to_server(servicer, server):
                     servicer.ValidateToken,
                     request_deserializer=identity_dot_v1_dot_identity__pb2.ValidateTokenRequest.FromString,
                     response_serializer=identity_dot_v1_dot_identity__pb2.ValidateTokenResponse.SerializeToString,
+            ),
+            'ValidateWorkspaceAccess': grpc.unary_unary_rpc_method_handler(
+                    servicer.ValidateWorkspaceAccess,
+                    request_deserializer=identity_dot_v1_dot_identity__pb2.ValidateWorkspaceAccessRequest.FromString,
+                    response_serializer=identity_dot_v1_dot_identity__pb2.ValidateWorkspaceAccessResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -132,6 +148,33 @@ class IdentityService(object):
             '/forge.identity.v1.IdentityService/ValidateToken',
             identity_dot_v1_dot_identity__pb2.ValidateTokenRequest.SerializeToString,
             identity_dot_v1_dot_identity__pb2.ValidateTokenResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ValidateWorkspaceAccess(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.identity.v1.IdentityService/ValidateWorkspaceAccess',
+            identity_dot_v1_dot_identity__pb2.ValidateWorkspaceAccessRequest.SerializeToString,
+            identity_dot_v1_dot_identity__pb2.ValidateWorkspaceAccessResponse.FromString,
             options,
             channel_credentials,
             insecure,

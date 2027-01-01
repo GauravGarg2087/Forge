@@ -48,11 +48,26 @@ message ValidateTokenResponse {
   repeated MemberRole roles = 3;
 }
 
+message ValidateWorkspaceAccessRequest {
+  string member_id = 1;
+  string workspace_id = 2;
+}
+
+message ValidateWorkspaceAccessResponse {
+  bool is_member = 1;
+  string role = 2;
+  bool can_create_projects = 3;
+  bool can_create_tasks = 4;
+}
+
 // Identity is the only service that owns member information.
 service IdentityService {
   rpc GetMember(GetMemberRequest) returns (GetMemberResponse);
 
   rpc ValidateToken(ValidateTokenRequest)
       returns (ValidateTokenResponse);
+
+    rpc ValidateWorkspaceAccess(ValidateWorkspaceAccessRequest)
+      returns (ValidateWorkspaceAccessResponse);
 }
 

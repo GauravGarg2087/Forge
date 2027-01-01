@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.4.0
 // - protoc             v3.21.12
-// source: identity/v1/identity.proto
+// source: contracts/proto/identity/v1/identity.proto
 
 package identityv1
 
@@ -19,8 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion8
 
 const (
-	IdentityService_GetMember_FullMethodName     = "/forge.identity.v1.IdentityService/GetMember"
-	IdentityService_ValidateToken_FullMethodName = "/forge.identity.v1.IdentityService/ValidateToken"
+	IdentityService_GetMember_FullMethodName               = "/forge.identity.v1.IdentityService/GetMember"
+	IdentityService_ValidateToken_FullMethodName           = "/forge.identity.v1.IdentityService/ValidateToken"
+	IdentityService_ValidateWorkspaceAccess_FullMethodName = "/forge.identity.v1.IdentityService/ValidateWorkspaceAccess"
 )
 
 // IdentityServiceClient is the client API for IdentityService service.
@@ -31,6 +32,7 @@ const (
 type IdentityServiceClient interface {
 	GetMember(ctx context.Context, in *GetMemberRequest, opts ...grpc.CallOption) (*GetMemberResponse, error)
 	ValidateToken(ctx context.Context, in *ValidateTokenRequest, opts ...grpc.CallOption) (*ValidateTokenResponse, error)
+	ValidateWorkspaceAccess(ctx context.Context, in *ValidateWorkspaceAccessRequest, opts ...grpc.CallOption) (*ValidateWorkspaceAccessResponse, error)
 }
 
 type identityServiceClient struct {
@@ -61,6 +63,16 @@ func (c *identityServiceClient) ValidateToken(ctx context.Context, in *ValidateT
 	return out, nil
 }
 
+func (c *identityServiceClient) ValidateWorkspaceAccess(ctx context.Context, in *ValidateWorkspaceAccessRequest, opts ...grpc.CallOption) (*ValidateWorkspaceAccessResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ValidateWorkspaceAccessResponse)
+	err := c.cc.Invoke(ctx, IdentityService_ValidateWorkspaceAccess_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // IdentityServiceServer is the server API for IdentityService service.
 // All implementations must embed UnimplementedIdentityServiceServer
 // for forward compatibility
@@ -69,6 +81,7 @@ func (c *identityServiceClient) ValidateToken(ctx context.Context, in *ValidateT
 type IdentityServiceServer interface {
 	GetMember(context.Context, *GetMemberRequest) (*GetMemberResponse, error)
 	ValidateToken(context.Context, *ValidateTokenRequest) (*ValidateTokenResponse, error)
+	ValidateWorkspaceAccess(context.Context, *ValidateWorkspaceAccessRequest) (*ValidateWorkspaceAccessResponse, error)
 	mustEmbedUnimplementedIdentityServiceServer()
 }
 
@@ -81,6 +94,9 @@ func (UnimplementedIdentityServiceServer) GetMember(context.Context, *GetMemberR
 }
 func (UnimplementedIdentityServiceServer) ValidateToken(context.Context, *ValidateTokenRequest) (*ValidateTokenResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ValidateToken not implemented")
+}
+func (UnimplementedIdentityServiceServer) ValidateWorkspaceAccess(context.Context, *ValidateWorkspaceAccessRequest) (*ValidateWorkspaceAccessResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ValidateWorkspaceAccess not implemented")
 }
 func (UnimplementedIdentityServiceServer) mustEmbedUnimplementedIdentityServiceServer() {}
 
@@ -131,6 +147,24 @@ func _IdentityService_ValidateToken_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _IdentityService_ValidateWorkspaceAccess_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ValidateWorkspaceAccessRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IdentityServiceServer).ValidateWorkspaceAccess(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IdentityService_ValidateWorkspaceAccess_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IdentityServiceServer).ValidateWorkspaceAccess(ctx, req.(*ValidateWorkspaceAccessRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // IdentityService_ServiceDesc is the grpc.ServiceDesc for IdentityService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -146,7 +180,11 @@ var IdentityService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "ValidateToken",
 			Handler:    _IdentityService_ValidateToken_Handler,
 		},
+		{
+			MethodName: "ValidateWorkspaceAccess",
+			Handler:    _IdentityService_ValidateWorkspaceAccess_Handler,
+		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "identity/v1/identity.proto",
+	Metadata: "contracts/proto/identity/v1/identity.proto",
 }

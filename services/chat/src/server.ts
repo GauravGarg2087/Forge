@@ -1,28 +1,17 @@
 import "dotenv/config";
-import express from "express";
 import { createServer } from "node:http";
 import { pool, testDatabaseConnection } from "./database/pool.js";
+import { runMigrations } from "./database/migrate.js";
 import { startMemberConsumer } from "./events/memberConsumer.js";
-import channelRoutes from "./routes/channelRoutes.js";
-import messageRoutes from "./routes/messageRoutes.js";
 import { setupWebSocketServer } from "./websocket/websocketServer.js";
-const app = express();
+import { app } from "./app.js";
 const server = createServer(app);
-
-app.use(express.json());
-app.use("/channels", channelRoutes);
-app.use("/channels", messageRoutes);
-app.get("/health", (_req, res) => {
-    res.json({
-        service: "chat",
-        status: "healthy",
-    });
-});
 
 const PORT = Number(process.env.PORT) || 8082;
 
 async function startServer(): Promise<void> {
     try {
+        await runMigrations();
         await testDatabaseConnection();
         await startMemberConsumer();
 	setupWebSocketServer(server);

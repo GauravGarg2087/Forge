@@ -12,10 +12,14 @@ __pycache__/
 # Java / Maven
 target/
 *.class
+/services/mcp/data/
 
 # Environment variables
 .env
 .env.*
+!.env.example
+!frontend/.env.example
+!services/mcp/.env.example
 
 # IDE and OS
 .vscode/

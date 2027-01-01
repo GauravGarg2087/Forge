@@ -1,5 +1,6 @@
 import amqp from "amqplib";
 import { query } from "../database/pool.js";
+import { removeMemberFromWorkspace } from "../websocket/websocketServer.js";
 
 export async function startMemberConsumer(): Promise<void> {
     const rabbitUrl = process.env.RABBITMQ_URL;
@@ -24,6 +25,8 @@ export async function startMemberConsumer(): Promise<void> {
         "forge.events",
         "member.*"
     );
+    await channel.bindQueue(queue.queue, "forge.events", "workspace.membership.revoked");
+    await channel.bindQueue(queue.queue, "forge.events", "workspace.deleted");
 
     await channel.prefetch(1);
 
@@ -33,9 +36,33 @@ export async function startMemberConsumer(): Promise<void> {
         try {
             const event = JSON.parse(message.content.toString());
 
+            if (event.event_type === "WorkspaceMembershipRevoked") {
+                const { workspace_id, member_id } = event;
+                if (typeof workspace_id !== "string" || typeof member_id !== "string") {
+                    throw new Error("Invalid workspace membership event");
+                }
+                removeMemberFromWorkspace(workspace_id, member_id);
+                channel.ack(message);
+                return;
+            }
+
+            if (event.event_type === "WorkspaceDeleted") {
+                const workspaceId = event.workspace_id;
+                if (typeof workspaceId !== "string") throw new Error("Invalid workspace deletion event");
+                await query("DELETE FROM channels WHERE workspace_id = $1", [workspaceId]);
+                channel.ack(message);
+                return;
+            }
+
             const { member_id, email, name, avatar_url, is_active } = event;
 
-            if (!member_id || !email || !name) {
+            if (
+                typeof member_id !== "string" || member_id.length < 1 || member_id.length > 100 ||
+                typeof email !== "string" || email.length < 1 || email.length > 255 ||
+                typeof name !== "string" || name.length < 1 || name.length > 255 ||
+                (avatar_url !== undefined && typeof avatar_url !== "string") ||
+                (is_active !== undefined && typeof is_active !== "boolean")
+            ) {
                 throw new Error("Invalid member event");
             }
 
