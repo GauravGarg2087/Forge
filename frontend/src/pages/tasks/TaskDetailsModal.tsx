@@ -144,10 +144,12 @@ function TaskDetailsModal({ task, onClose }: TaskDetailsModalProps) {
         body: JSON.stringify({ repository: prRepository.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/, ''), pull_request_number: Number(prNumber), head_sha: prSha.trim().toLowerCase() }),
       })
       if (!response.ok) throw new Error((await response.text()) || 'Could not link pull request')
-      const created = await response.json() as { id: string }
       setPrRepository(''); setPrNumber(''); setPrSha('')
       const reviewsResponse = await apiFetch(`/tasks/${task.id}/pull-requests`)
-      if (reviewsResponse.ok) setReviews((await reviewsResponse.json() as Promise<{ reviews: PullRequestReview[] }>).reviews)
+      if (reviewsResponse.ok) {
+        const data = await reviewsResponse.json() as { reviews: PullRequestReview[] }
+        setReviews(data.reviews)
+      }
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not link pull request') }
     finally { setSending(false) }
   }
@@ -160,10 +162,15 @@ function TaskDetailsModal({ task, onClose }: TaskDetailsModalProps) {
       const response = await apiFetch(`/tasks/${task.id}`, { method: 'PATCH', body: JSON.stringify({ status }) })
       if (!response.ok) throw new Error((await response.text()) || 'Could not update task status')
       const activityResponse = await apiFetch(`/tasks/${task.id}/activity`)
-      if (activityResponse.ok) setActivities((await activityResponse.json() as Promise<{ activities: Activity[] }>).activities)
+      if (activityResponse.ok) {
+        const data = await activityResponse.json() as { activities: Activity[] }
+        setActivities(data.activities)
+      }
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not update task status') }
     finally { setSending(false) }
   }
+
+  if (!task) return null
 
   return (
     <Modal
