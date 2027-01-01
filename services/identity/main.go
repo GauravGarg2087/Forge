@@ -3,9 +3,12 @@ package main
 import (
 	"context"
 	"database/sql"
+	_ "embed"
 	"log"
 	"net"
+	"net/http"
 	"os"
+	"strings"
 
 	"forge/services/identity/events"
 
@@ -22,6 +25,9 @@ type identityServer struct {
 	db        *sql.DB
 	publisher *events.Publisher
 }
+
+//go:embed database/schema.sql
+var identitySchema string
 
 func (s *identityServer) getMember(memberID string) (*identityv1.Member, error) {
 	member := &identityv1.Member{}
@@ -65,16 +71,27 @@ func (s *identityServer) ValidateToken(
 	ctx context.Context,
 	req *identityv1.ValidateTokenRequest,
 ) (*identityv1.ValidateTokenResponse, error) {
-	devToken := os.Getenv("FORGE_DEV_TOKEN")
-	if devToken == "" {
-		devToken = "local-dev-token"
-	}
-
-	if req.GetToken() != devToken {
+	token := strings.TrimSpace(req.GetToken())
+	if token == "" {
 		return &identityv1.ValidateTokenResponse{Valid: false}, nil
 	}
+	var memberID string
+	lookupErr := s.db.QueryRowContext(ctx,
+		`SELECT s.member_id FROM auth_sessions s JOIN members m ON m.id=s.member_id WHERE s.token_hash = $1 AND s.expires_at > NOW() AND m.is_active = TRUE`, tokenHash(token),
+	).Scan(&memberID)
+	if lookupErr != nil && lookupErr != sql.ErrNoRows {
+		return nil, status.Error(codes.Unavailable, "could not validate session")
+	}
+	if memberID == "" {
+		devToken := os.Getenv("FORGE_DEV_TOKEN")
+		devMemberID := os.Getenv("FORGE_DEV_MEMBER_ID")
+		if devToken == "" || devMemberID == "" || token != devToken {
+			return &identityv1.ValidateTokenResponse{Valid: false}, nil
+		}
+		memberID = devMemberID
+	}
 
-	member, err := s.getMember("member-001")
+	member, err := s.getMember(memberID)
 	if err != nil {
 		return nil, err
 	}
@@ -128,6 +145,19 @@ func (s *identityServer) ValidateToken(
 	}, nil
 }
 
+func (s *identityServer) ValidateWorkspaceAccess(ctx context.Context, req *identityv1.ValidateWorkspaceAccessRequest) (*identityv1.ValidateWorkspaceAccessResponse, error) {
+	result := &identityv1.ValidateWorkspaceAccessResponse{}
+	err := s.db.QueryRowContext(ctx, `SELECT wm.role, w.allow_member_project_creation, w.allow_member_task_creation FROM workspace_members wm JOIN workspaces w ON w.id=wm.workspace_id WHERE wm.workspace_id=$1::uuid AND wm.member_id=$2`, req.GetWorkspaceId(), req.GetMemberId()).Scan(&result.Role, &result.CanCreateProjects, &result.CanCreateTasks)
+	if err == sql.ErrNoRows {
+		return result, nil
+	}
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid workspace or membership")
+	}
+	result.IsMember = true
+	return result, nil
+}
+
 func main() {
 	databaseURL := os.Getenv("FORGE_IDENTITY_DATABASE_URL")
 	if databaseURL == "" {
@@ -145,23 +175,32 @@ func main() {
 	}
 
 	log.Println("Connected to Identity PostgreSQL database")
+	if _, err := db.Exec(identitySchema); err != nil {
+		log.Fatalf("Could not apply additive Identity schema: %v", err)
+	}
 
-	_, err = db.Exec(`
+	if strings.EqualFold(os.Getenv("FORGE_DEV_SEED"), "true") {
+		_, err = db.Exec(`
 		INSERT INTO members (id, email, name, avatar_url, is_active)
 		VALUES ('member-001', 'developer@img.com', 'Sample Developer', '', TRUE)
 		ON CONFLICT (id) DO NOTHING
 	`)
-	if err != nil {
-		log.Fatalf("Could not create sample member: %v", err)
-	}
+		if err != nil {
+			log.Fatalf("Could not create optional development member: %v", err)
+		}
 
-	_, err = db.Exec(`
+		_, err = db.Exec(`
 		INSERT INTO member_roles (member_id, role, project_id)
 		VALUES ('member-001', 'DEVELOPER', '')
 		ON CONFLICT (member_id, role, project_id) DO NOTHING
 	`)
-	if err != nil {
-		log.Fatalf("Could not create sample role: %v", err)
+		if err != nil {
+			log.Fatalf("Could not create optional development role: %v", err)
+		}
+		_, err = db.Exec(`INSERT INTO workspace_members(workspace_id,member_id,role) VALUES('00000000-0000-4000-8000-000000000001','member-001','ADMIN') ON CONFLICT DO NOTHING`)
+		if err != nil {
+			log.Fatalf("Could not add optional development member to legacy workspace: %v", err)
+		}
 	}
 
 	rabbitURL := os.Getenv("FORGE_RABBITMQ_URL")
@@ -177,24 +216,31 @@ func main() {
 
 	log.Println("Connected to RabbitMQ")
 
-	member, err := (&identityServer{db: db}).getMember("member-001")
-	if err != nil {
-		log.Fatalf("Could not fetch sample member: %v", err)
+	if strings.EqualFold(os.Getenv("FORGE_DEV_SEED"), "true") {
+		member, memberErr := (&identityServer{db: db}).getMember("member-001")
+		if memberErr != nil {
+			log.Fatalf("Could not fetch development member: %v", memberErr)
+		}
+		if err = publisher.PublishMemberEvent(events.MemberEvent{EventType: "MemberUpdated", MemberID: member.GetId(), Email: member.GetEmail(), Name: member.GetName(), AvatarURL: member.GetAvatarUrl(), IsActive: member.GetIsActive()}); err != nil {
+			log.Fatalf("Could not publish initial development member event: %v", err)
+		}
 	}
 
-	err = publisher.PublishMemberEvent(events.MemberEvent{
-		EventType: "MemberUpdated",
-		MemberID:  member.GetId(),
-		Email:     member.GetEmail(),
-		Name:      member.GetName(),
-		AvatarURL: member.GetAvatarUrl(),
-		IsActive:  member.GetIsActive(),
-	})
-	if err != nil {
-		log.Fatalf("Could not publish member event: %v", err)
+	identity := &identityServer{db: db, publisher: publisher}
+	httpMux := http.NewServeMux()
+	authAPI := newAuthHTTP(db, publisher)
+	authAPI.register(httpMux)
+	authAPI.registerWorkspaces(httpMux)
+	httpAddr := os.Getenv("FORGE_IDENTITY_HTTP_ADDR")
+	if httpAddr == "" {
+		httpAddr = "127.0.0.1:50053"
 	}
-
-	log.Println("Published initial member event")
+	go func() {
+		log.Printf("Identity account API listening on %s", httpAddr)
+		if serveErr := http.ListenAndServe(httpAddr, httpMux); serveErr != nil {
+			log.Fatalf("Identity HTTP API stopped: %v", serveErr)
+		}
+	}()
 
 	listener, err := net.Listen("tcp", ":50051")
 	if err != nil {
@@ -205,10 +251,7 @@ func main() {
 
 	identityv1.RegisterIdentityServiceServer(
 		server,
-		&identityServer{
-			db:        db,
-			publisher: publisher,
-		},
+		identity,
 	)
 
 	log.Println("Identity Service is running on port 50051")
@@ -217,3 +260,5 @@ func main() {
 		log.Fatalf("Identity Service stopped: %v", err)
 	}
 }
+
+// this comment is just to check pr handling lol

@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.4.0
 // - protoc             v3.21.12
-// source: tracker/v1/tracker.proto
+// source: contracts/proto/tracker/v1/tracker.proto
 
 package trackerv1
 
@@ -19,10 +19,26 @@ import (
 const _ = grpc.SupportPackageIsVersion8
 
 const (
-	TrackerService_CreateTask_FullMethodName = "/forge.tracker.v1.TrackerService/CreateTask"
-	TrackerService_ListTasks_FullMethodName  = "/forge.tracker.v1.TrackerService/ListTasks"
-	TrackerService_GetTask_FullMethodName    = "/forge.tracker.v1.TrackerService/GetTask"
-	TrackerService_UpdateTask_FullMethodName = "/forge.tracker.v1.TrackerService/UpdateTask"
+	TrackerService_ListProjects_FullMethodName             = "/forge.tracker.v1.TrackerService/ListProjects"
+	TrackerService_CreateProject_FullMethodName            = "/forge.tracker.v1.TrackerService/CreateProject"
+	TrackerService_GetProject_FullMethodName               = "/forge.tracker.v1.TrackerService/GetProject"
+	TrackerService_CreateTask_FullMethodName               = "/forge.tracker.v1.TrackerService/CreateTask"
+	TrackerService_ListTasks_FullMethodName                = "/forge.tracker.v1.TrackerService/ListTasks"
+	TrackerService_GetTask_FullMethodName                  = "/forge.tracker.v1.TrackerService/GetTask"
+	TrackerService_UpdateTask_FullMethodName               = "/forge.tracker.v1.TrackerService/UpdateTask"
+	TrackerService_DeleteTask_FullMethodName               = "/forge.tracker.v1.TrackerService/DeleteTask"
+	TrackerService_ListComments_FullMethodName             = "/forge.tracker.v1.TrackerService/ListComments"
+	TrackerService_CreateComment_FullMethodName            = "/forge.tracker.v1.TrackerService/CreateComment"
+	TrackerService_ListActivities_FullMethodName           = "/forge.tracker.v1.TrackerService/ListActivities"
+	TrackerService_HandoffTask_FullMethodName              = "/forge.tracker.v1.TrackerService/HandoffTask"
+	TrackerService_GetProjectIntegration_FullMethodName    = "/forge.tracker.v1.TrackerService/GetProjectIntegration"
+	TrackerService_UpdateProjectIntegration_FullMethodName = "/forge.tracker.v1.TrackerService/UpdateProjectIntegration"
+	TrackerService_LookupProjectIntegration_FullMethodName = "/forge.tracker.v1.TrackerService/LookupProjectIntegration"
+	TrackerService_LinkPullRequest_FullMethodName          = "/forge.tracker.v1.TrackerService/LinkPullRequest"
+	TrackerService_ListPullRequestReviews_FullMethodName   = "/forge.tracker.v1.TrackerService/ListPullRequestReviews"
+	TrackerService_UpdatePullRequestReview_FullMethodName  = "/forge.tracker.v1.TrackerService/UpdatePullRequestReview"
+	TrackerService_ListProjectMemberships_FullMethodName   = "/forge.tracker.v1.TrackerService/ListProjectMemberships"
+	TrackerService_UpdateProjectMembership_FullMethodName  = "/forge.tracker.v1.TrackerService/UpdateProjectMembership"
 )
 
 // TrackerServiceClient is the client API for TrackerService service.
@@ -31,10 +47,26 @@ const (
 //
 // Tracker owns projects and tasks.
 type TrackerServiceClient interface {
+	ListProjects(ctx context.Context, in *ListProjectsRequest, opts ...grpc.CallOption) (*ListProjectsResponse, error)
+	CreateProject(ctx context.Context, in *CreateProjectRequest, opts ...grpc.CallOption) (*CreateProjectResponse, error)
+	GetProject(ctx context.Context, in *GetProjectRequest, opts ...grpc.CallOption) (*GetProjectResponse, error)
 	CreateTask(ctx context.Context, in *CreateTaskRequest, opts ...grpc.CallOption) (*CreateTaskResponse, error)
 	ListTasks(ctx context.Context, in *ListTasksRequest, opts ...grpc.CallOption) (*ListTasksResponse, error)
 	GetTask(ctx context.Context, in *GetTaskRequest, opts ...grpc.CallOption) (*GetTaskResponse, error)
 	UpdateTask(ctx context.Context, in *UpdateTaskRequest, opts ...grpc.CallOption) (*UpdateTaskResponse, error)
+	DeleteTask(ctx context.Context, in *DeleteTaskRequest, opts ...grpc.CallOption) (*DeleteTaskResponse, error)
+	ListComments(ctx context.Context, in *ListCommentsRequest, opts ...grpc.CallOption) (*ListCommentsResponse, error)
+	CreateComment(ctx context.Context, in *CreateCommentRequest, opts ...grpc.CallOption) (*CreateCommentResponse, error)
+	ListActivities(ctx context.Context, in *ListActivitiesRequest, opts ...grpc.CallOption) (*ListActivitiesResponse, error)
+	HandoffTask(ctx context.Context, in *HandoffTaskRequest, opts ...grpc.CallOption) (*HandoffTaskResponse, error)
+	GetProjectIntegration(ctx context.Context, in *GetProjectIntegrationRequest, opts ...grpc.CallOption) (*GetProjectIntegrationResponse, error)
+	UpdateProjectIntegration(ctx context.Context, in *UpdateProjectIntegrationRequest, opts ...grpc.CallOption) (*UpdateProjectIntegrationResponse, error)
+	LookupProjectIntegration(ctx context.Context, in *LookupProjectIntegrationRequest, opts ...grpc.CallOption) (*LookupProjectIntegrationResponse, error)
+	LinkPullRequest(ctx context.Context, in *LinkPullRequestRequest, opts ...grpc.CallOption) (*LinkPullRequestResponse, error)
+	ListPullRequestReviews(ctx context.Context, in *ListPullRequestReviewsRequest, opts ...grpc.CallOption) (*ListPullRequestReviewsResponse, error)
+	UpdatePullRequestReview(ctx context.Context, in *UpdatePullRequestReviewRequest, opts ...grpc.CallOption) (*UpdatePullRequestReviewResponse, error)
+	ListProjectMemberships(ctx context.Context, in *ListProjectMembershipsRequest, opts ...grpc.CallOption) (*ListProjectMembershipsResponse, error)
+	UpdateProjectMembership(ctx context.Context, in *UpdateProjectMembershipRequest, opts ...grpc.CallOption) (*UpdateProjectMembershipResponse, error)
 }
 
 type trackerServiceClient struct {
@@ -43,6 +75,36 @@ type trackerServiceClient struct {
 
 func NewTrackerServiceClient(cc grpc.ClientConnInterface) TrackerServiceClient {
 	return &trackerServiceClient{cc}
+}
+
+func (c *trackerServiceClient) ListProjects(ctx context.Context, in *ListProjectsRequest, opts ...grpc.CallOption) (*ListProjectsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListProjectsResponse)
+	err := c.cc.Invoke(ctx, TrackerService_ListProjects_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) CreateProject(ctx context.Context, in *CreateProjectRequest, opts ...grpc.CallOption) (*CreateProjectResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateProjectResponse)
+	err := c.cc.Invoke(ctx, TrackerService_CreateProject_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) GetProject(ctx context.Context, in *GetProjectRequest, opts ...grpc.CallOption) (*GetProjectResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetProjectResponse)
+	err := c.cc.Invoke(ctx, TrackerService_GetProject_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *trackerServiceClient) CreateTask(ctx context.Context, in *CreateTaskRequest, opts ...grpc.CallOption) (*CreateTaskResponse, error) {
@@ -85,16 +147,162 @@ func (c *trackerServiceClient) UpdateTask(ctx context.Context, in *UpdateTaskReq
 	return out, nil
 }
 
+func (c *trackerServiceClient) DeleteTask(ctx context.Context, in *DeleteTaskRequest, opts ...grpc.CallOption) (*DeleteTaskResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteTaskResponse)
+	err := c.cc.Invoke(ctx, TrackerService_DeleteTask_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) ListComments(ctx context.Context, in *ListCommentsRequest, opts ...grpc.CallOption) (*ListCommentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListCommentsResponse)
+	err := c.cc.Invoke(ctx, TrackerService_ListComments_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) CreateComment(ctx context.Context, in *CreateCommentRequest, opts ...grpc.CallOption) (*CreateCommentResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateCommentResponse)
+	err := c.cc.Invoke(ctx, TrackerService_CreateComment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) ListActivities(ctx context.Context, in *ListActivitiesRequest, opts ...grpc.CallOption) (*ListActivitiesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListActivitiesResponse)
+	err := c.cc.Invoke(ctx, TrackerService_ListActivities_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) HandoffTask(ctx context.Context, in *HandoffTaskRequest, opts ...grpc.CallOption) (*HandoffTaskResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HandoffTaskResponse)
+	err := c.cc.Invoke(ctx, TrackerService_HandoffTask_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) GetProjectIntegration(ctx context.Context, in *GetProjectIntegrationRequest, opts ...grpc.CallOption) (*GetProjectIntegrationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetProjectIntegrationResponse)
+	err := c.cc.Invoke(ctx, TrackerService_GetProjectIntegration_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) UpdateProjectIntegration(ctx context.Context, in *UpdateProjectIntegrationRequest, opts ...grpc.CallOption) (*UpdateProjectIntegrationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateProjectIntegrationResponse)
+	err := c.cc.Invoke(ctx, TrackerService_UpdateProjectIntegration_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) LookupProjectIntegration(ctx context.Context, in *LookupProjectIntegrationRequest, opts ...grpc.CallOption) (*LookupProjectIntegrationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LookupProjectIntegrationResponse)
+	err := c.cc.Invoke(ctx, TrackerService_LookupProjectIntegration_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) LinkPullRequest(ctx context.Context, in *LinkPullRequestRequest, opts ...grpc.CallOption) (*LinkPullRequestResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LinkPullRequestResponse)
+	err := c.cc.Invoke(ctx, TrackerService_LinkPullRequest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) ListPullRequestReviews(ctx context.Context, in *ListPullRequestReviewsRequest, opts ...grpc.CallOption) (*ListPullRequestReviewsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPullRequestReviewsResponse)
+	err := c.cc.Invoke(ctx, TrackerService_ListPullRequestReviews_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) UpdatePullRequestReview(ctx context.Context, in *UpdatePullRequestReviewRequest, opts ...grpc.CallOption) (*UpdatePullRequestReviewResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdatePullRequestReviewResponse)
+	err := c.cc.Invoke(ctx, TrackerService_UpdatePullRequestReview_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) ListProjectMemberships(ctx context.Context, in *ListProjectMembershipsRequest, opts ...grpc.CallOption) (*ListProjectMembershipsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListProjectMembershipsResponse)
+	err := c.cc.Invoke(ctx, TrackerService_ListProjectMemberships_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *trackerServiceClient) UpdateProjectMembership(ctx context.Context, in *UpdateProjectMembershipRequest, opts ...grpc.CallOption) (*UpdateProjectMembershipResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateProjectMembershipResponse)
+	err := c.cc.Invoke(ctx, TrackerService_UpdateProjectMembership_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TrackerServiceServer is the server API for TrackerService service.
 // All implementations must embed UnimplementedTrackerServiceServer
 // for forward compatibility
 //
 // Tracker owns projects and tasks.
 type TrackerServiceServer interface {
+	ListProjects(context.Context, *ListProjectsRequest) (*ListProjectsResponse, error)
+	CreateProject(context.Context, *CreateProjectRequest) (*CreateProjectResponse, error)
+	GetProject(context.Context, *GetProjectRequest) (*GetProjectResponse, error)
 	CreateTask(context.Context, *CreateTaskRequest) (*CreateTaskResponse, error)
 	ListTasks(context.Context, *ListTasksRequest) (*ListTasksResponse, error)
 	GetTask(context.Context, *GetTaskRequest) (*GetTaskResponse, error)
 	UpdateTask(context.Context, *UpdateTaskRequest) (*UpdateTaskResponse, error)
+	DeleteTask(context.Context, *DeleteTaskRequest) (*DeleteTaskResponse, error)
+	ListComments(context.Context, *ListCommentsRequest) (*ListCommentsResponse, error)
+	CreateComment(context.Context, *CreateCommentRequest) (*CreateCommentResponse, error)
+	ListActivities(context.Context, *ListActivitiesRequest) (*ListActivitiesResponse, error)
+	HandoffTask(context.Context, *HandoffTaskRequest) (*HandoffTaskResponse, error)
+	GetProjectIntegration(context.Context, *GetProjectIntegrationRequest) (*GetProjectIntegrationResponse, error)
+	UpdateProjectIntegration(context.Context, *UpdateProjectIntegrationRequest) (*UpdateProjectIntegrationResponse, error)
+	LookupProjectIntegration(context.Context, *LookupProjectIntegrationRequest) (*LookupProjectIntegrationResponse, error)
+	LinkPullRequest(context.Context, *LinkPullRequestRequest) (*LinkPullRequestResponse, error)
+	ListPullRequestReviews(context.Context, *ListPullRequestReviewsRequest) (*ListPullRequestReviewsResponse, error)
+	UpdatePullRequestReview(context.Context, *UpdatePullRequestReviewRequest) (*UpdatePullRequestReviewResponse, error)
+	ListProjectMemberships(context.Context, *ListProjectMembershipsRequest) (*ListProjectMembershipsResponse, error)
+	UpdateProjectMembership(context.Context, *UpdateProjectMembershipRequest) (*UpdateProjectMembershipResponse, error)
 	mustEmbedUnimplementedTrackerServiceServer()
 }
 
@@ -102,6 +310,15 @@ type TrackerServiceServer interface {
 type UnimplementedTrackerServiceServer struct {
 }
 
+func (UnimplementedTrackerServiceServer) ListProjects(context.Context, *ListProjectsRequest) (*ListProjectsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListProjects not implemented")
+}
+func (UnimplementedTrackerServiceServer) CreateProject(context.Context, *CreateProjectRequest) (*CreateProjectResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateProject not implemented")
+}
+func (UnimplementedTrackerServiceServer) GetProject(context.Context, *GetProjectRequest) (*GetProjectResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetProject not implemented")
+}
 func (UnimplementedTrackerServiceServer) CreateTask(context.Context, *CreateTaskRequest) (*CreateTaskResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateTask not implemented")
 }
@@ -114,6 +331,45 @@ func (UnimplementedTrackerServiceServer) GetTask(context.Context, *GetTaskReques
 func (UnimplementedTrackerServiceServer) UpdateTask(context.Context, *UpdateTaskRequest) (*UpdateTaskResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateTask not implemented")
 }
+func (UnimplementedTrackerServiceServer) DeleteTask(context.Context, *DeleteTaskRequest) (*DeleteTaskResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteTask not implemented")
+}
+func (UnimplementedTrackerServiceServer) ListComments(context.Context, *ListCommentsRequest) (*ListCommentsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListComments not implemented")
+}
+func (UnimplementedTrackerServiceServer) CreateComment(context.Context, *CreateCommentRequest) (*CreateCommentResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateComment not implemented")
+}
+func (UnimplementedTrackerServiceServer) ListActivities(context.Context, *ListActivitiesRequest) (*ListActivitiesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListActivities not implemented")
+}
+func (UnimplementedTrackerServiceServer) HandoffTask(context.Context, *HandoffTaskRequest) (*HandoffTaskResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method HandoffTask not implemented")
+}
+func (UnimplementedTrackerServiceServer) GetProjectIntegration(context.Context, *GetProjectIntegrationRequest) (*GetProjectIntegrationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetProjectIntegration not implemented")
+}
+func (UnimplementedTrackerServiceServer) UpdateProjectIntegration(context.Context, *UpdateProjectIntegrationRequest) (*UpdateProjectIntegrationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateProjectIntegration not implemented")
+}
+func (UnimplementedTrackerServiceServer) LookupProjectIntegration(context.Context, *LookupProjectIntegrationRequest) (*LookupProjectIntegrationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method LookupProjectIntegration not implemented")
+}
+func (UnimplementedTrackerServiceServer) LinkPullRequest(context.Context, *LinkPullRequestRequest) (*LinkPullRequestResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method LinkPullRequest not implemented")
+}
+func (UnimplementedTrackerServiceServer) ListPullRequestReviews(context.Context, *ListPullRequestReviewsRequest) (*ListPullRequestReviewsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListPullRequestReviews not implemented")
+}
+func (UnimplementedTrackerServiceServer) UpdatePullRequestReview(context.Context, *UpdatePullRequestReviewRequest) (*UpdatePullRequestReviewResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdatePullRequestReview not implemented")
+}
+func (UnimplementedTrackerServiceServer) ListProjectMemberships(context.Context, *ListProjectMembershipsRequest) (*ListProjectMembershipsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListProjectMemberships not implemented")
+}
+func (UnimplementedTrackerServiceServer) UpdateProjectMembership(context.Context, *UpdateProjectMembershipRequest) (*UpdateProjectMembershipResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateProjectMembership not implemented")
+}
 func (UnimplementedTrackerServiceServer) mustEmbedUnimplementedTrackerServiceServer() {}
 
 // UnsafeTrackerServiceServer may be embedded to opt out of forward compatibility for this service.
@@ -125,6 +381,60 @@ type UnsafeTrackerServiceServer interface {
 
 func RegisterTrackerServiceServer(s grpc.ServiceRegistrar, srv TrackerServiceServer) {
 	s.RegisterService(&TrackerService_ServiceDesc, srv)
+}
+
+func _TrackerService_ListProjects_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListProjectsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).ListProjects(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_ListProjects_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).ListProjects(ctx, req.(*ListProjectsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_CreateProject_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateProjectRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).CreateProject(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_CreateProject_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).CreateProject(ctx, req.(*CreateProjectRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_GetProject_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProjectRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).GetProject(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_GetProject_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).GetProject(ctx, req.(*GetProjectRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _TrackerService_CreateTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -199,6 +509,240 @@ func _TrackerService_UpdateTask_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TrackerService_DeleteTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteTaskRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).DeleteTask(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_DeleteTask_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).DeleteTask(ctx, req.(*DeleteTaskRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_ListComments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCommentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).ListComments(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_ListComments_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).ListComments(ctx, req.(*ListCommentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_CreateComment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateCommentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).CreateComment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_CreateComment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).CreateComment(ctx, req.(*CreateCommentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_ListActivities_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListActivitiesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).ListActivities(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_ListActivities_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).ListActivities(ctx, req.(*ListActivitiesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_HandoffTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HandoffTaskRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).HandoffTask(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_HandoffTask_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).HandoffTask(ctx, req.(*HandoffTaskRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_GetProjectIntegration_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProjectIntegrationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).GetProjectIntegration(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_GetProjectIntegration_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).GetProjectIntegration(ctx, req.(*GetProjectIntegrationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_UpdateProjectIntegration_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateProjectIntegrationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).UpdateProjectIntegration(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_UpdateProjectIntegration_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).UpdateProjectIntegration(ctx, req.(*UpdateProjectIntegrationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_LookupProjectIntegration_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LookupProjectIntegrationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).LookupProjectIntegration(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_LookupProjectIntegration_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).LookupProjectIntegration(ctx, req.(*LookupProjectIntegrationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_LinkPullRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LinkPullRequestRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).LinkPullRequest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_LinkPullRequest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).LinkPullRequest(ctx, req.(*LinkPullRequestRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_ListPullRequestReviews_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPullRequestReviewsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).ListPullRequestReviews(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_ListPullRequestReviews_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).ListPullRequestReviews(ctx, req.(*ListPullRequestReviewsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_UpdatePullRequestReview_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdatePullRequestReviewRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).UpdatePullRequestReview(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_UpdatePullRequestReview_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).UpdatePullRequestReview(ctx, req.(*UpdatePullRequestReviewRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_ListProjectMemberships_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListProjectMembershipsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).ListProjectMemberships(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_ListProjectMemberships_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).ListProjectMemberships(ctx, req.(*ListProjectMembershipsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TrackerService_UpdateProjectMembership_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateProjectMembershipRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TrackerServiceServer).UpdateProjectMembership(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TrackerService_UpdateProjectMembership_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TrackerServiceServer).UpdateProjectMembership(ctx, req.(*UpdateProjectMembershipRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TrackerService_ServiceDesc is the grpc.ServiceDesc for TrackerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -206,6 +750,18 @@ var TrackerService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "forge.tracker.v1.TrackerService",
 	HandlerType: (*TrackerServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ListProjects",
+			Handler:    _TrackerService_ListProjects_Handler,
+		},
+		{
+			MethodName: "CreateProject",
+			Handler:    _TrackerService_CreateProject_Handler,
+		},
+		{
+			MethodName: "GetProject",
+			Handler:    _TrackerService_GetProject_Handler,
+		},
 		{
 			MethodName: "CreateTask",
 			Handler:    _TrackerService_CreateTask_Handler,
@@ -222,7 +778,59 @@ var TrackerService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "UpdateTask",
 			Handler:    _TrackerService_UpdateTask_Handler,
 		},
+		{
+			MethodName: "DeleteTask",
+			Handler:    _TrackerService_DeleteTask_Handler,
+		},
+		{
+			MethodName: "ListComments",
+			Handler:    _TrackerService_ListComments_Handler,
+		},
+		{
+			MethodName: "CreateComment",
+			Handler:    _TrackerService_CreateComment_Handler,
+		},
+		{
+			MethodName: "ListActivities",
+			Handler:    _TrackerService_ListActivities_Handler,
+		},
+		{
+			MethodName: "HandoffTask",
+			Handler:    _TrackerService_HandoffTask_Handler,
+		},
+		{
+			MethodName: "GetProjectIntegration",
+			Handler:    _TrackerService_GetProjectIntegration_Handler,
+		},
+		{
+			MethodName: "UpdateProjectIntegration",
+			Handler:    _TrackerService_UpdateProjectIntegration_Handler,
+		},
+		{
+			MethodName: "LookupProjectIntegration",
+			Handler:    _TrackerService_LookupProjectIntegration_Handler,
+		},
+		{
+			MethodName: "LinkPullRequest",
+			Handler:    _TrackerService_LinkPullRequest_Handler,
+		},
+		{
+			MethodName: "ListPullRequestReviews",
+			Handler:    _TrackerService_ListPullRequestReviews_Handler,
+		},
+		{
+			MethodName: "UpdatePullRequestReview",
+			Handler:    _TrackerService_UpdatePullRequestReview_Handler,
+		},
+		{
+			MethodName: "ListProjectMemberships",
+			Handler:    _TrackerService_ListProjectMemberships_Handler,
+		},
+		{
+			MethodName: "UpdateProjectMembership",
+			Handler:    _TrackerService_UpdateProjectMembership_Handler,
+		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "tracker/v1/tracker.proto",
+	Metadata: "contracts/proto/tracker/v1/tracker.proto",
 }

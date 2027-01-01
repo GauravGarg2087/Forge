@@ -35,6 +35,21 @@ class TrackerServiceStub(object):
         Args:
             channel: A grpc.Channel.
         """
+        self.ListProjects = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/ListProjects',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.ListProjectsRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.ListProjectsResponse.FromString,
+                _registered_method=True)
+        self.CreateProject = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/CreateProject',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.CreateProjectRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.CreateProjectResponse.FromString,
+                _registered_method=True)
+        self.GetProject = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/GetProject',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.GetProjectRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.GetProjectResponse.FromString,
+                _registered_method=True)
         self.CreateTask = channel.unary_unary(
                 '/forge.tracker.v1.TrackerService/CreateTask',
                 request_serializer=tracker_dot_v1_dot_tracker__pb2.CreateTaskRequest.SerializeToString,
@@ -55,11 +70,94 @@ class TrackerServiceStub(object):
                 request_serializer=tracker_dot_v1_dot_tracker__pb2.UpdateTaskRequest.SerializeToString,
                 response_deserializer=tracker_dot_v1_dot_tracker__pb2.UpdateTaskResponse.FromString,
                 _registered_method=True)
+        self.DeleteTask = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/DeleteTask',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.DeleteTaskRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.DeleteTaskResponse.FromString,
+                _registered_method=True)
+        self.ListComments = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/ListComments',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.ListCommentsRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.ListCommentsResponse.FromString,
+                _registered_method=True)
+        self.CreateComment = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/CreateComment',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.CreateCommentRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.CreateCommentResponse.FromString,
+                _registered_method=True)
+        self.ListActivities = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/ListActivities',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.ListActivitiesRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.ListActivitiesResponse.FromString,
+                _registered_method=True)
+        self.HandoffTask = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/HandoffTask',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.HandoffTaskRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.HandoffTaskResponse.FromString,
+                _registered_method=True)
+        self.GetProjectIntegration = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/GetProjectIntegration',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.GetProjectIntegrationRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.GetProjectIntegrationResponse.FromString,
+                _registered_method=True)
+        self.UpdateProjectIntegration = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/UpdateProjectIntegration',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.UpdateProjectIntegrationRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.UpdateProjectIntegrationResponse.FromString,
+                _registered_method=True)
+        self.LookupProjectIntegration = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/LookupProjectIntegration',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.LookupProjectIntegrationRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.LookupProjectIntegrationResponse.FromString,
+                _registered_method=True)
+        self.LinkPullRequest = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/LinkPullRequest',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.LinkPullRequestRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.LinkPullRequestResponse.FromString,
+                _registered_method=True)
+        self.ListPullRequestReviews = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/ListPullRequestReviews',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.ListPullRequestReviewsRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.ListPullRequestReviewsResponse.FromString,
+                _registered_method=True)
+        self.UpdatePullRequestReview = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/UpdatePullRequestReview',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.UpdatePullRequestReviewRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.UpdatePullRequestReviewResponse.FromString,
+                _registered_method=True)
+        self.ListProjectMemberships = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/ListProjectMemberships',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.ListProjectMembershipsRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.ListProjectMembershipsResponse.FromString,
+                _registered_method=True)
+        self.UpdateProjectMembership = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/UpdateProjectMembership',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.UpdateProjectMembershipRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.UpdateProjectMembershipResponse.FromString,
+                _registered_method=True)
 
 
 class TrackerServiceServicer(object):
     """Tracker owns projects and tasks.
     """
+
+    def ListProjects(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CreateProject(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetProject(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
 
     def CreateTask(self, request, context):
         """Missing associated documentation comment in .proto file."""
@@ -85,9 +183,102 @@ class TrackerServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def DeleteTask(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListComments(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CreateComment(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListActivities(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def HandoffTask(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetProjectIntegration(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UpdateProjectIntegration(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def LookupProjectIntegration(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def LinkPullRequest(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListPullRequestReviews(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UpdatePullRequestReview(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListProjectMemberships(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UpdateProjectMembership(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_TrackerServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
+            'ListProjects': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListProjects,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.ListProjectsRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.ListProjectsResponse.SerializeToString,
+            ),
+            'CreateProject': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateProject,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.CreateProjectRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.CreateProjectResponse.SerializeToString,
+            ),
+            'GetProject': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetProject,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.GetProjectRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.GetProjectResponse.SerializeToString,
+            ),
             'CreateTask': grpc.unary_unary_rpc_method_handler(
                     servicer.CreateTask,
                     request_deserializer=tracker_dot_v1_dot_tracker__pb2.CreateTaskRequest.FromString,
@@ -108,6 +299,71 @@ def add_TrackerServiceServicer_to_server(servicer, server):
                     request_deserializer=tracker_dot_v1_dot_tracker__pb2.UpdateTaskRequest.FromString,
                     response_serializer=tracker_dot_v1_dot_tracker__pb2.UpdateTaskResponse.SerializeToString,
             ),
+            'DeleteTask': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteTask,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.DeleteTaskRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.DeleteTaskResponse.SerializeToString,
+            ),
+            'ListComments': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListComments,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.ListCommentsRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.ListCommentsResponse.SerializeToString,
+            ),
+            'CreateComment': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateComment,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.CreateCommentRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.CreateCommentResponse.SerializeToString,
+            ),
+            'ListActivities': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListActivities,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.ListActivitiesRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.ListActivitiesResponse.SerializeToString,
+            ),
+            'HandoffTask': grpc.unary_unary_rpc_method_handler(
+                    servicer.HandoffTask,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.HandoffTaskRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.HandoffTaskResponse.SerializeToString,
+            ),
+            'GetProjectIntegration': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetProjectIntegration,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.GetProjectIntegrationRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.GetProjectIntegrationResponse.SerializeToString,
+            ),
+            'UpdateProjectIntegration': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateProjectIntegration,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.UpdateProjectIntegrationRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.UpdateProjectIntegrationResponse.SerializeToString,
+            ),
+            'LookupProjectIntegration': grpc.unary_unary_rpc_method_handler(
+                    servicer.LookupProjectIntegration,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.LookupProjectIntegrationRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.LookupProjectIntegrationResponse.SerializeToString,
+            ),
+            'LinkPullRequest': grpc.unary_unary_rpc_method_handler(
+                    servicer.LinkPullRequest,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.LinkPullRequestRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.LinkPullRequestResponse.SerializeToString,
+            ),
+            'ListPullRequestReviews': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListPullRequestReviews,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.ListPullRequestReviewsRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.ListPullRequestReviewsResponse.SerializeToString,
+            ),
+            'UpdatePullRequestReview': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdatePullRequestReview,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.UpdatePullRequestReviewRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.UpdatePullRequestReviewResponse.SerializeToString,
+            ),
+            'ListProjectMemberships': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListProjectMemberships,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.ListProjectMembershipsRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.ListProjectMembershipsResponse.SerializeToString,
+            ),
+            'UpdateProjectMembership': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateProjectMembership,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.UpdateProjectMembershipRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.UpdateProjectMembershipResponse.SerializeToString,
+            ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
             'forge.tracker.v1.TrackerService', rpc_method_handlers)
@@ -119,6 +375,87 @@ def add_TrackerServiceServicer_to_server(servicer, server):
 class TrackerService(object):
     """Tracker owns projects and tasks.
     """
+
+    @staticmethod
+    def ListProjects(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/ListProjects',
+            tracker_dot_v1_dot_tracker__pb2.ListProjectsRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.ListProjectsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CreateProject(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/CreateProject',
+            tracker_dot_v1_dot_tracker__pb2.CreateProjectRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.CreateProjectResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetProject(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/GetProject',
+            tracker_dot_v1_dot_tracker__pb2.GetProjectRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.GetProjectResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
 
     @staticmethod
     def CreateTask(request,
@@ -218,6 +555,357 @@ class TrackerService(object):
             '/forge.tracker.v1.TrackerService/UpdateTask',
             tracker_dot_v1_dot_tracker__pb2.UpdateTaskRequest.SerializeToString,
             tracker_dot_v1_dot_tracker__pb2.UpdateTaskResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DeleteTask(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/DeleteTask',
+            tracker_dot_v1_dot_tracker__pb2.DeleteTaskRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.DeleteTaskResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListComments(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/ListComments',
+            tracker_dot_v1_dot_tracker__pb2.ListCommentsRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.ListCommentsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CreateComment(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/CreateComment',
+            tracker_dot_v1_dot_tracker__pb2.CreateCommentRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.CreateCommentResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListActivities(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/ListActivities',
+            tracker_dot_v1_dot_tracker__pb2.ListActivitiesRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.ListActivitiesResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def HandoffTask(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/HandoffTask',
+            tracker_dot_v1_dot_tracker__pb2.HandoffTaskRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.HandoffTaskResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetProjectIntegration(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/GetProjectIntegration',
+            tracker_dot_v1_dot_tracker__pb2.GetProjectIntegrationRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.GetProjectIntegrationResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpdateProjectIntegration(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/UpdateProjectIntegration',
+            tracker_dot_v1_dot_tracker__pb2.UpdateProjectIntegrationRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.UpdateProjectIntegrationResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def LookupProjectIntegration(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/LookupProjectIntegration',
+            tracker_dot_v1_dot_tracker__pb2.LookupProjectIntegrationRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.LookupProjectIntegrationResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def LinkPullRequest(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/LinkPullRequest',
+            tracker_dot_v1_dot_tracker__pb2.LinkPullRequestRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.LinkPullRequestResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListPullRequestReviews(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/ListPullRequestReviews',
+            tracker_dot_v1_dot_tracker__pb2.ListPullRequestReviewsRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.ListPullRequestReviewsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpdatePullRequestReview(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/UpdatePullRequestReview',
+            tracker_dot_v1_dot_tracker__pb2.UpdatePullRequestReviewRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.UpdatePullRequestReviewResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListProjectMemberships(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/ListProjectMemberships',
+            tracker_dot_v1_dot_tracker__pb2.ListProjectMembershipsRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.ListProjectMembershipsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpdateProjectMembership(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/UpdateProjectMembership',
+            tracker_dot_v1_dot_tracker__pb2.UpdateProjectMembershipRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.UpdateProjectMembershipResponse.FromString,
             options,
             channel_credentials,
             insecure,

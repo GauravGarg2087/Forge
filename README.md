@@ -8,11 +8,12 @@ Forge brings project tracking, task management, team communication and code revi
 
 - Project and milestone management
 - Task creation, assignment and tracking
+- Email/password accounts and isolated workspaces
 - Team chat and direct messaging
 - GitHub pull request integration
 - Automated code reviews
 - AI-powered task management through MCP
-- AI agents for task triage and project summaries
+- AI agents for task triage, project standups and overdue-task nudges
 
 ## Architecture
 
@@ -24,6 +25,10 @@ Each service manages its own data and communicates through well-defined APIs and
 
 Project architecture, database design, API contracts and other technical documentation can be found in the `docs/` directory.
 
+- Local startup and feature verification: [docs/quickstart.md](docs/quickstart.md)
+- Authentication and workspace boundaries: [docs/auth-workspaces.md](docs/auth-workspaces.md)
+- MCP service and AI code review: [services/mcp/README.md](services/mcp/README.md)
+
 ## Status
 
-Currently under development.
+Currently under development. Project-level administration, email-backed account recovery, Chat attachments, and project-linked GitHub review configuration/results remain incomplete; see [docs/auth-workspaces.md](docs/auth-workspaces.md).

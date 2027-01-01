@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1aidentity/v1/identity.proto\x12\x11\x66orge.identity.v1\"X\n\x06Member\x12\n\n\x02id\x18\x01 \x01(\t\x12\r\n\x05\x65mail\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x12\n\navatar_url\x18\x04 \x01(\t\x12\x11\n\tis_active\x18\x05 \x01(\x08\"Z\n\nMemberRole\x12\x11\n\tmember_id\x18\x01 \x01(\t\x12%\n\x04role\x18\x02 \x01(\x0e\x32\x17.forge.identity.v1.Role\x12\x12\n\nproject_id\x18\x03 \x01(\t\"%\n\x10GetMemberRequest\x12\x11\n\tmember_id\x18\x01 \x01(\t\">\n\x11GetMemberResponse\x12)\n\x06member\x18\x01 \x01(\x0b\x32\x19.forge.identity.v1.Member\"%\n\x14ValidateTokenRequest\x12\r\n\x05token\x18\x01 \x01(\t\"\x7f\n\x15ValidateTokenResponse\x12\r\n\x05valid\x18\x01 \x01(\x08\x12)\n\x06member\x18\x02 \x01(\x0b\x32\x19.forge.identity.v1.Member\x12,\n\x05roles\x18\x03 \x03(\x0b\x32\x1d.forge.identity.v1.MemberRole*Q\n\x04Role\x12\x14\n\x10ROLE_UNSPECIFIED\x10\x00\x12\x0e\n\nROLE_ADMIN\x10\x01\x12\x0f\n\x0bROLE_MENTOR\x10\x02\x12\x12\n\x0eROLE_DEVELOPER\x10\x03\x32\xcd\x01\n\x0fIdentityService\x12V\n\tGetMember\x12#.forge.identity.v1.GetMemberRequest\x1a$.forge.identity.v1.GetMemberResponse\x12\x62\n\rValidateToken\x12\'.forge.identity.v1.ValidateTokenRequest\x1a(.forge.identity.v1.ValidateTokenResponseB.Z,forge/contracts/proto/identity/v1;identityv1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1aidentity/v1/identity.proto\x12\x11\x66orge.identity.v1\"X\n\x06Member\x12\n\n\x02id\x18\x01 \x01(\t\x12\r\n\x05\x65mail\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x12\n\navatar_url\x18\x04 \x01(\t\x12\x11\n\tis_active\x18\x05 \x01(\x08\"Z\n\nMemberRole\x12\x11\n\tmember_id\x18\x01 \x01(\t\x12%\n\x04role\x18\x02 \x01(\x0e\x32\x17.forge.identity.v1.Role\x12\x12\n\nproject_id\x18\x03 \x01(\t\"%\n\x10GetMemberRequest\x12\x11\n\tmember_id\x18\x01 \x01(\t\">\n\x11GetMemberResponse\x12)\n\x06member\x18\x01 \x01(\x0b\x32\x19.forge.identity.v1.Member\"%\n\x14ValidateTokenRequest\x12\r\n\x05token\x18\x01 \x01(\t\"\x7f\n\x15ValidateTokenResponse\x12\r\n\x05valid\x18\x01 \x01(\x08\x12)\n\x06member\x18\x02 \x01(\x0b\x32\x19.forge.identity.v1.Member\x12,\n\x05roles\x18\x03 \x03(\x0b\x32\x1d.forge.identity.v1.MemberRole\"I\n\x1eValidateWorkspaceAccessRequest\x12\x11\n\tmember_id\x18\x01 \x01(\t\x12\x14\n\x0cworkspace_id\x18\x02 \x01(\t\"y\n\x1fValidateWorkspaceAccessResponse\x12\x11\n\tis_member\x18\x01 \x01(\x08\x12\x0c\n\x04role\x18\x02 \x01(\t\x12\x1b\n\x13\x63\x61n_create_projects\x18\x03 \x01(\x08\x12\x18\n\x10\x63\x61n_create_tasks\x18\x04 \x01(\x08*Q\n\x04Role\x12\x14\n\x10ROLE_UNSPECIFIED\x10\x00\x12\x0e\n\nROLE_ADMIN\x10\x01\x12\x0f\n\x0bROLE_MENTOR\x10\x02\x12\x12\n\x0eROLE_DEVELOPER\x10\x03\x32\xd0\x02\n\x0fIdentityService\x12V\n\tGetMember\x12#.forge.identity.v1.GetMemberRequest\x1a$.forge.identity.v1.GetMemberResponse\x12\x62\n\rValidateToken\x12\'.forge.identity.v1.ValidateTokenRequest\x1a(.forge.identity.v1.ValidateTokenResponse\x12\x80\x01\n\x17ValidateWorkspaceAccess\x12\x31.forge.identity.v1.ValidateWorkspaceAccessRequest\x1a\x32.forge.identity.v1.ValidateWorkspaceAccessResponseB.Z,forge/contracts/proto/identity/v1;identityv1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -32,8 +32,8 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'identity.v1.identity_pb2', 
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'Z,forge/contracts/proto/identity/v1;identityv1'
-  _globals['_ROLE']._serialized_start=502
-  _globals['_ROLE']._serialized_end=583
+  _globals['_ROLE']._serialized_start=700
+  _globals['_ROLE']._serialized_end=781
   _globals['_MEMBER']._serialized_start=49
   _globals['_MEMBER']._serialized_end=137
   _globals['_MEMBERROLE']._serialized_start=139
@@ -46,6 +46,10 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_VALIDATETOKENREQUEST']._serialized_end=371
   _globals['_VALIDATETOKENRESPONSE']._serialized_start=373
   _globals['_VALIDATETOKENRESPONSE']._serialized_end=500
-  _globals['_IDENTITYSERVICE']._serialized_start=586
-  _globals['_IDENTITYSERVICE']._serialized_end=791
+  _globals['_VALIDATEWORKSPACEACCESSREQUEST']._serialized_start=502
+  _globals['_VALIDATEWORKSPACEACCESSREQUEST']._serialized_end=575
+  _globals['_VALIDATEWORKSPACEACCESSRESPONSE']._serialized_start=577
+  _globals['_VALIDATEWORKSPACEACCESSRESPONSE']._serialized_end=698
+  _globals['_IDENTITYSERVICE']._serialized_start=784
+  _globals['_IDENTITYSERVICE']._serialized_end=1120
 # @@protoc_insertion_point(module_scope)

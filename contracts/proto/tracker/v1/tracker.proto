@@ -12,6 +12,41 @@ message Project {
   string description = 4;
   string lead_id = 5;
   bool is_active = 6;
+  string github_repo = 7;
+  string status = 8;
+  string created_at = 9;
+  int32 task_count = 10;
+  string workspace_id = 11;
+}
+
+message ListProjectsRequest {
+  string workspace_id = 1;
+}
+
+message ListProjectsResponse {
+  repeated Project projects = 1;
+}
+
+message CreateProjectRequest {
+  string name = 1;
+  string key = 2;
+  string description = 3;
+  string github_repo = 4;
+  string lead_id = 5;
+  string workspace_id = 6;
+}
+
+message CreateProjectResponse {
+  Project project = 1;
+}
+
+message GetProjectRequest {
+  string project_id = 1;
+  string workspace_id = 2;
+}
+
+message GetProjectResponse {
+  Project project = 1;
 }
 
 // A task is a unit of work within a project.
@@ -25,6 +60,26 @@ message Task {
   string priority = 7;
   string assignee_id = 8;
   string reviewer_id = 9;
+  string due_date = 10;
+}
+
+message Comment {
+  string id = 1;
+  string task_id = 2;
+  string member_id = 3;
+  string content = 4;
+  string visibility = 5;
+  string created_at = 6;
+}
+
+message Activity {
+  string id = 1;
+  string task_id = 2;
+  string member_id = 3;
+  string action = 4;
+  string details_json = 5;
+  string link = 6;
+  string created_at = 7;
 }
 
 // Create a new task.
@@ -34,6 +89,9 @@ message CreateTaskRequest {
   string description = 3;
   string priority = 4;
   string assignee_id = 5;
+  string due_date = 6;
+  string member_id = 7;
+  string workspace_id = 8;
 }
 
 message CreateTaskResponse {
@@ -43,6 +101,10 @@ message CreateTaskResponse {
 // Retrieve tasks from a project.
 message ListTasksRequest {
   string project_id = 1;
+  string status = 2;
+  string assignee_id = 3;
+  string query = 4;
+  string workspace_id = 5;
 }
 
 message ListTasksResponse {
@@ -61,19 +123,200 @@ message GetTaskResponse {
 // Update task details.
 message UpdateTaskRequest {
   string task_id = 1;
-  string title = 2;
-  string description = 3;
-  string status = 4;
-  string priority = 5;
-  string assignee_id = 6;
+  optional string title = 2;
+  optional string description = 3;
+  optional string status = 4;
+  optional string priority = 5;
+  optional string assignee_id = 6;
+  optional string due_date = 7;
+  string member_id = 8;
 }
 
 message UpdateTaskResponse {
   Task task = 1;
 }
+// Delete an existing task.
+message DeleteTaskRequest {
+  string task_id = 1;
+}
+
+message DeleteTaskResponse {
+  bool success = 1;
+}
+
+message ListCommentsRequest {
+  string task_id = 1;
+}
+
+message ListCommentsResponse {
+  repeated Comment comments = 1;
+}
+
+message CreateCommentRequest {
+  string task_id = 1;
+  string member_id = 2;
+  string content = 3;
+  string visibility = 4;
+}
+
+message CreateCommentResponse {
+  Comment comment = 1;
+}
+
+message ListActivitiesRequest {
+  string task_id = 1;
+}
+
+message ListActivitiesResponse {
+  repeated Activity activities = 1;
+}
+
+message HandoffTaskRequest {
+  string task_id = 1;
+  string assigned_to = 2;
+  string assigned_by = 3;
+  string note = 4;
+}
+
+message HandoffTaskResponse {
+  Task task = 1;
+  string handoff_id = 2;
+}
+
+message ProjectIntegrationConfig {
+  string project_id = 1;
+  string workspace_id = 2;
+  string github_repository = 3;
+  bool ai_enabled = 4;
+  string groq_model = 5;
+  bool github_token_configured = 6;
+  bool webhook_secret_configured = 7;
+  bool groq_api_key_configured = 8;
+}
+
+message GetProjectIntegrationRequest {
+  string project_id = 1;
+  string workspace_id = 2;
+}
+
+message GetProjectIntegrationResponse {
+  ProjectIntegrationConfig integration = 1;
+}
+
+message UpdateProjectIntegrationRequest {
+  string project_id = 1;
+  string workspace_id = 2;
+  string github_repository = 3;
+  bool ai_enabled = 4;
+  string groq_model = 5;
+  string github_token = 6;
+  string webhook_secret = 7;
+  string groq_api_key = 8;
+}
+
+message UpdateProjectIntegrationResponse {
+  ProjectIntegrationConfig integration = 1;
+}
+
+message LookupProjectIntegrationRequest {
+  string repository = 1;
+}
+
+message LookupProjectIntegrationResponse {
+  ProjectIntegrationConfig integration = 1;
+  string github_token = 2;
+  string webhook_secret = 3;
+  string groq_api_key = 4;
+}
+
+message PullRequestReviewRecord {
+  string id = 1;
+  string project_id = 2;
+  string task_id = 3;
+  string repository = 4;
+  int32 pull_request_number = 5;
+  string head_sha = 6;
+  string delivery_id = 7;
+  string status = 8;
+  string summary = 9;
+  string comment_url = 10;
+  string error_message = 11;
+  string created_at = 12;
+  string updated_at = 13;
+}
+
+message LinkPullRequestRequest {
+  string project_id = 1;
+  string workspace_id = 2;
+  string task_id = 3;
+  string repository = 4;
+  int32 pull_request_number = 5;
+  string head_sha = 6;
+}
+
+message LinkPullRequestResponse {
+  PullRequestReviewRecord review = 1;
+}
+
+message ListPullRequestReviewsRequest {
+  string project_id = 1;
+  string workspace_id = 2;
+  string task_id = 3;
+}
+
+message ListPullRequestReviewsResponse {
+  repeated PullRequestReviewRecord reviews = 1;
+}
+
+message UpdatePullRequestReviewRequest {
+  string project_id = 1;
+  string workspace_id = 2;
+  string repository = 3;
+  int32 pull_request_number = 4;
+  string head_sha = 5;
+  string delivery_id = 6;
+  string status = 7;
+  string summary = 8;
+  string comment_url = 9;
+  string error_message = 10;
+}
+
+message UpdatePullRequestReviewResponse {
+  PullRequestReviewRecord review = 1;
+}
+
+message ProjectMembershipRecord {
+  string member_id = 1;
+  string role = 2;
+  string joined_at = 3;
+}
+
+message ListProjectMembershipsRequest {
+  string project_id = 1;
+  string workspace_id = 2;
+}
+
+message ListProjectMembershipsResponse {
+  repeated ProjectMembershipRecord memberships = 1;
+}
+
+message UpdateProjectMembershipRequest {
+  string project_id = 1;
+  string workspace_id = 2;
+  string member_id = 3;
+  string role = 4;
+}
+
+message UpdateProjectMembershipResponse {
+  ProjectMembershipRecord membership = 1;
+}
 
 // Tracker owns projects and tasks.
 service TrackerService {
+  rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse);
+  rpc CreateProject(CreateProjectRequest) returns (CreateProjectResponse);
+  rpc GetProject(GetProjectRequest) returns (GetProjectResponse);
+
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
 
   rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
@@ -81,4 +324,17 @@ service TrackerService {
   rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
 
   rpc UpdateTask(UpdateTaskRequest) returns (UpdateTaskResponse);
+  rpc DeleteTask(DeleteTaskRequest) returns (DeleteTaskResponse);
+  rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse);
+  rpc CreateComment(CreateCommentRequest) returns (CreateCommentResponse);
+  rpc ListActivities(ListActivitiesRequest) returns (ListActivitiesResponse);
+  rpc HandoffTask(HandoffTaskRequest) returns (HandoffTaskResponse);
+  rpc GetProjectIntegration(GetProjectIntegrationRequest) returns (GetProjectIntegrationResponse);
+  rpc UpdateProjectIntegration(UpdateProjectIntegrationRequest) returns (UpdateProjectIntegrationResponse);
+  rpc LookupProjectIntegration(LookupProjectIntegrationRequest) returns (LookupProjectIntegrationResponse);
+  rpc LinkPullRequest(LinkPullRequestRequest) returns (LinkPullRequestResponse);
+  rpc ListPullRequestReviews(ListPullRequestReviewsRequest) returns (ListPullRequestReviewsResponse);
+  rpc UpdatePullRequestReview(UpdatePullRequestReviewRequest) returns (UpdatePullRequestReviewResponse);
+  rpc ListProjectMemberships(ListProjectMembershipsRequest) returns (ListProjectMembershipsResponse);
+  rpc UpdateProjectMembership(UpdateProjectMembershipRequest) returns (UpdateProjectMembershipResponse);
 }
