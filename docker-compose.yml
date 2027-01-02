@@ -1,0 +1,199 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: forge-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: forge
+      POSTGRES_PASSWORD: forge_dev_password
+      POSTGRES_DB: forge_tracker
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - forge-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forge -d forge_tracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: forge-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: forge
+      RABBITMQ_DEFAULT_PASS: forge_dev_password
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - forge-rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  identity:
+    build:
+      context: .
+      dockerfile: services/identity/Dockerfile
+    restart: unless-stopped
+    environment:
+      FORGE_IDENTITY_DATABASE_URL: postgres://forge:forge_dev_password@postgres:5432/forge_identity?sslmode=disable
+      FORGE_RABBITMQ_URL: amqp://forge:forge_dev_password@rabbitmq:5672/
+      FORGE_IDENTITY_HTTP_ADDR: 0.0.0.0:50053
+      FORGE_DEV_SEED: "false"
+      FORGE_COOKIE_SECURE: "false"
+    ports:
+      - "127.0.0.1:50051:50051"
+      - "127.0.0.1:50053:50053"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  tracker:
+    build:
+      context: .
+      dockerfile: services/tracker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - services/tracker/.env
+    environment:
+      DB_NAME: forge_tracker
+      DB_USER: forge
+      DB_PASSWORD: forge_dev_password
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      FORGE_RABBITMQ_URL: amqp://forge:forge_dev_password@rabbitmq:5672/
+    ports:
+      - "127.0.0.1:50052:50052"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; s=socket.create_connection(('127.0.0.1',50052),2); s.close()"
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  tracker-consumer:
+    build:
+      context: .
+      dockerfile: services/tracker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - services/tracker/.env
+    environment:
+      DB_NAME: forge_tracker
+      DB_USER: forge
+      DB_PASSWORD: forge_dev_password
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      FORGE_RABBITMQ_URL: amqp://forge:forge_dev_password@rabbitmq:5672/
+    command: ["python", "events/consumer.py"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      tracker:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - services/gateway/.env
+    environment:
+      FORGE_IDENTITY_HTTP_URL: http://identity:50053
+      IDENTITY_GRPC_ADDR: identity:50051
+      TRACKER_GRPC_ADDR: tracker:50052
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      identity:
+        condition: service_started
+      tracker:
+        condition: service_started
+
+  chat:
+    build:
+      context: .
+      dockerfile: services/chat/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - services/chat/.env
+    environment:
+      PORT: "8082"
+      FORGE_GATEWAY_URL: http://gateway:8080
+      DATABASE_URL: postgresql://forge:forge_dev_password@postgres:5432/forge_chat
+      RABBITMQ_URL: amqp://forge:forge_dev_password@rabbitmq:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      gateway:
+        condition: service_started
+
+  mcp:
+    build:
+      context: .
+      dockerfile: services/mcp/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - services/mcp/.env
+    environment:
+      FORGE_GATEWAY_URL: http://gateway:8080
+      GITHUB_DELIVERY_STORE: /app/data/webhook-deliveries.properties
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - forge-mcp-data:/app/data
+    depends_on:
+      gateway:
+        condition: service_started
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    environment:
+      FORGE_GATEWAY_PROXY_TARGET: http://gateway:8080
+      FORGE_CHAT_PROXY_TARGET: http://chat:8082
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      gateway:
+        condition: service_started
+      chat:
+        condition: service_started
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://mcp:8081
+    depends_on:
+      mcp:
+        condition: service_started
+
+volumes:
+  forge-postgres-data:
+    external: true
+    name: infrastructure_forge-postgres-data
+  forge-rabbitmq-data:
+    external: true
+    name: infrastructure_forge-rabbitmq-data
+  forge-mcp-data:
