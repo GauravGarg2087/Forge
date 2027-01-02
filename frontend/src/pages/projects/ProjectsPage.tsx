@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, ExternalLink, FolderKanban, Plus, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ExternalLink, FolderKanban, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -36,6 +36,22 @@ function suggestedKey(name: string) {
   return name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)
 }
 
+function githubRepositoryHref(repository: string) {
+  const value = repository.trim()
+  if (!value) return ''
+  const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(value) ? value : `https://github.com/${value}`
+  try {
+    const url = new URL(candidate)
+    if (url.hostname.toLowerCase() !== 'github.com') return ''
+    const path = url.pathname.replace(/\/+$/, '').replace(/\.git$/i, '')
+    const segments = path.split('/').filter(Boolean)
+    if (segments.length !== 2) return ''
+    return `https://github.com/${segments.map(encodeURIComponent).join('/')}`
+  } catch {
+    return ''
+  }
+}
+
 function ProjectsPage() {
   const { projectId } = useParams()
   const navigate = useNavigate()
@@ -52,6 +68,7 @@ function ProjectsPage() {
   const [keyEdited, setKeyEdited] = useState(false)
   const [description, setDescription] = useState('')
   const [githubRepo, setGithubRepo] = useState('')
+  const [leadId, setLeadId] = useState('')
   const [integrationOpen, setIntegrationOpen] = useState(false)
   const [integrationSaving, setIntegrationSaving] = useState(false)
   const [integrationError, setIntegrationError] = useState('')
@@ -66,6 +83,13 @@ function ProjectsPage() {
   const [memberships, setMemberships] = useState<{ member_id: string; role: string; joined_at: string }[]>([])
   const [selectedAdminMemberId, setSelectedAdminMemberId] = useState('')
   const [membershipError, setMembershipError] = useState('')
+  const [editOpen, setEditOpen] = useState(false)
+  const [editSaving, setEditSaving] = useState(false)
+  const [editError, setEditError] = useState('')
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteConfirmation, setDeleteConfirmation] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   async function loadData() {
     setLoading(true)
@@ -166,6 +190,8 @@ function ProjectsPage() {
           if (!cancelled) {
             setProject(projectData)
             setTasks(Array.isArray(taskData.tasks) ? taskData.tasks : [])
+            void loadMemberships(projectId)
+            void loadIntegration(projectId)
           }
         } else {
           const response = await apiFetch('/projects')
@@ -287,6 +313,59 @@ function ProjectsPage() {
     }
   }
 
+  function openEditProject() {
+    if (!project) return
+    setName(project.name)
+    setKey(project.key)
+    setKeyEdited(true)
+    setDescription(project.description)
+    setGithubRepo(project.github_repo)
+    setLeadId(project.lead_id)
+    setEditError('')
+    setEditOpen(true)
+  }
+
+  async function saveProject(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!projectId) return
+    setEditSaving(true)
+    setEditError('')
+    try {
+      const response = await apiFetch(`/projects/${encodeURIComponent(projectId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name: name.trim(),
+          key: key.trim().toUpperCase(),
+          description: description.trim(),
+          github_repo: githubRepo.trim(),
+          lead_id: leadId.trim(),
+        }),
+      })
+      if (!response.ok) throw new Error((await response.text()) || 'Could not save project.')
+      const updated = await response.json() as Project
+      setProject(updated)
+      setEditOpen(false)
+      await loadData()
+    } catch (reason) {
+      setEditError(reason instanceof Error ? reason.message : 'Could not save project.')
+    } finally { setEditSaving(false) }
+  }
+
+  async function deleteProject() {
+    if (!projectId || deleteConfirmation.trim() !== project?.key) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      const response = await apiFetch(`/projects/${encodeURIComponent(projectId)}`, { method: 'DELETE' })
+      if (!response.ok) throw new Error((await response.text()) || 'Could not delete project.')
+      setDeleteOpen(false)
+      setDeleteConfirmation('')
+      navigate('/projects', { replace: true })
+    } catch (reason) {
+      setDeleteError(reason instanceof Error ? reason.message : 'Could not delete project.')
+    } finally { setDeleting(false) }
+  }
+
   if (projectId) {
     return (
       <div className="page-content">
@@ -304,9 +383,15 @@ function ProjectsPage() {
                 <h1>{project.name}</h1>
                 <p>{project.description || 'No project description yet.'}</p>
               </div>
-              <span className={`project-status project-status-${project.status.toLowerCase()}`}>
-                {project.status === 'ACTIVE' ? 'Active' : 'Archived'}
-              </span>
+              <div className="project-header-actions">
+                {workspaceRole === 'ADMIN' && <>
+                  <Button variant="secondary" size="sm" onClick={openEditProject}><Pencil size={14} /> Edit project</Button>
+                  <Button variant="danger" size="sm" onClick={() => { setDeleteConfirmation(''); setDeleteError(''); setDeleteOpen(true) }}><Trash2 size={14} /> Delete project</Button>
+                </>}
+                <span className={`project-status project-status-${project.status.toLowerCase()}`}>
+                  {project.status === 'ACTIVE' ? 'Active' : 'Archived'}
+                </span>
+              </div>
             </div>
 
             <div className="project-detail-grid">
@@ -323,10 +408,10 @@ function ProjectsPage() {
               <section className="project-detail-card project-repo-card">
                 <span className="project-card-label">GITHUB REPOSITORY</span>
                 {project.github_repo ? (
-                  <a href={project.github_repo} target="_blank" rel="noreferrer">
-                    {project.github_repo.replace(/^https?:\/\//, '')}
+                  githubRepositoryHref(project.github_repo) ? <a href={githubRepositoryHref(project.github_repo)} target="_blank" rel="noopener noreferrer">
+                    {project.github_repo.replace(/^https?:\/\//i, '').replace(/\/+$/, '').replace(/\.git$/i, '')}
                     <ExternalLink size={14} />
-                  </a>
+                  </a> : <strong className="project-repo-empty">{project.github_repo}</strong>
                 ) : (
                   <strong className="project-repo-empty">Not connected</strong>
                 )}
@@ -395,6 +480,29 @@ function ProjectsPage() {
                 {!membershipError && memberships.filter((membership) => membership.role === 'PROJECT_ADMIN').length === 0 && <section className="project-state">No project administrators assigned.</section>}
               </div>
             </div>
+
+            <Modal open={editOpen} title="Edit project" description="Update project details. Repository integration credentials remain unchanged." onClose={() => { if (!editSaving) setEditOpen(false) }} footer={<>
+              <Button variant="secondary" size="sm" onClick={() => setEditOpen(false)} disabled={editSaving}>Cancel</Button>
+              <Button size="sm" type="submit" form="edit-project-form" disabled={editSaving || !name.trim() || !key.trim()}>{editSaving ? 'Saving…' : 'Save project'}</Button>
+            </>}>
+              <form id="edit-project-form" className="create-task-form" onSubmit={(event) => void saveProject(event)}>
+                <Input label="Project name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={150} />
+                <Input label="Project key" hint="2-10 letters or digits; must start with a letter." value={key} onChange={(event) => setKey(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))} required maxLength={10} />
+                <Textarea label="Description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
+                <Input label="Project lead member ID" value={leadId} onChange={(event) => setLeadId(event.target.value)} maxLength={100} />
+                <Input label="GitHub repository" placeholder="https://github.com/org/repository" type="url" value={githubRepo} onChange={(event) => setGithubRepo(event.target.value)} />
+                {editError && <p className="create-task-error" role="alert">{editError}</p>}
+              </form>
+            </Modal>
+
+            <Modal open={deleteOpen} title="Delete project?" description="This permanently deletes the project and its project-owned records, including tasks, memberships, integrations, and review history." onClose={() => { if (!deleting) setDeleteOpen(false) }} footer={<>
+              <Button variant="secondary" size="sm" onClick={() => setDeleteOpen(false)} disabled={deleting}>Keep project</Button>
+              <Button variant="danger" size="sm" onClick={() => void deleteProject()} disabled={deleting || deleteConfirmation.trim() !== project.key}>{deleting ? 'Deleting…' : 'Delete permanently'}</Button>
+            </>}>
+              <p>This action cannot be undone. Enter <strong>{project.key}</strong> to confirm.</p>
+              <Input label="Project key confirmation" value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} autoFocus />
+              {deleteError && <p className="create-task-error" role="alert">{deleteError}</p>}
+            </Modal>
 
             <Modal open={integrationOpen} title="Project GitHub & AI settings" description="Configure automatic pull-request reviews. Secrets are stored encrypted and never returned to the browser." onClose={() => { if (!integrationSaving) setIntegrationOpen(false) }} footer={<>
               <Button variant="secondary" size="sm" onClick={() => setIntegrationOpen(false)} disabled={integrationSaving}>Cancel</Button>

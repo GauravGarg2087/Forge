@@ -101,24 +101,21 @@ func (w *workspaceHTTP) members(out http.ResponseWriter, r *http.Request, member
 	if !w.requireRole(out, r, workspaceID, memberID, false) {
 		return
 	}
-	rows, err := w.auth.db.QueryContext(r.Context(), `SELECT m.id,m.name,m.email,m.avatar_url,m.bio,wm.role FROM workspace_members wm JOIN members m ON m.id=wm.member_id WHERE wm.workspace_id=$1::uuid AND m.is_active=TRUE ORDER BY m.name LIMIT 1000`, workspaceID)
+	rows, err := w.auth.db.QueryContext(r.Context(), `SELECT m.id,m.name,wm.role FROM workspace_members wm JOIN members m ON m.id=wm.member_id WHERE wm.workspace_id=$1::uuid AND m.is_active=TRUE ORDER BY m.name LIMIT 1000`, workspaceID)
 	if err != nil {
 		writeJSON(out, 500, map[string]string{"error": "Could not list workspace members."})
 		return
 	}
 	defer rows.Close()
 	type profile struct {
-		ID        string `json:"id"`
-		Name      string `json:"name"`
-		Email     string `json:"email"`
-		AvatarURL string `json:"avatar_url"`
-		Bio       string `json:"bio"`
-		Role      string `json:"role"`
+		ID   string `json:"id"`
+		Name string `json:"name"`
+		Role string `json:"role"`
 	}
 	items := make([]profile, 0)
 	for rows.Next() {
 		var p profile
-		if rows.Scan(&p.ID, &p.Name, &p.Email, &p.AvatarURL, &p.Bio, &p.Role) != nil {
+		if rows.Scan(&p.ID, &p.Name, &p.Role) != nil {
 			writeJSON(out, 500, map[string]string{"error": "Could not list workspace members."})
 			return
 		}

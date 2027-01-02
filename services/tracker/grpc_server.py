@@ -8,6 +8,7 @@ from concurrent import futures
 import django
 import grpc
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
@@ -126,6 +127,127 @@ class TrackerService(tracker_pb2_grpc.TrackerServiceServicer):
             link=activity.link,
             created_at=activity.created_at.isoformat(),
         )
+
+    def UpdateProject(self, request, context):
+        if not request.workspace_id:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "workspace_id is required")
+
+        name = request.name.strip()
+        key = request.key.strip().upper()
+        github_repo = request.github_repo.strip()
+
+        if not name or len(name) > 150:
+            context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT,
+                "Project name must be between 1 and 150 characters",
+            )
+
+        if not re.fullmatch(r"[A-Z][A-Z0-9]{1,9}", key):
+            context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT,
+                "Project key must be 2-10 letters or digits and start with a letter",
+            )
+
+        try:
+            project = Project.objects.get(
+                id=request.project_id,
+                workspace_id=request.workspace_id,
+            )
+        except Project.DoesNotExist:
+            context.abort(grpc.StatusCode.NOT_FOUND, "Project not found")
+        except ValidationError:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Invalid project ID")
+
+        if Project.objects.filter(key=key).exclude(id=project.id).exists():
+            context.abort(grpc.StatusCode.ALREADY_EXISTS, "Project key already exists")
+
+        # Keep the GitHub integration repository synchronized with the project.
+        integration = ProjectIntegration.objects.filter(project=project).first()
+
+        integration_repository = github_repo.lower().removesuffix("/")
+
+        if "github.com/" in integration_repository:
+            integration_repository = integration_repository.split("github.com/", 1)[1]
+
+        integration_repository = integration_repository.removesuffix(".git")
+
+        if integration and integration_repository:
+            if (
+                len(integration_repository) > 200
+                or integration_repository.count("/") != 1
+                or not re.fullmatch(
+                    r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+                    integration_repository,
+                )
+            ):
+                context.abort(
+                    grpc.StatusCode.INVALID_ARGUMENT,
+                    "Invalid GitHub repository",
+                )
+
+        project.name = name
+        project.key = key
+        project.description = request.description.strip()
+        project.github_repo = github_repo
+        project.lead_id = request.lead_id.strip()
+
+        try:
+            with transaction.atomic():
+                project.save(
+                    update_fields=[
+                        "name",
+                        "key",
+                        "description",
+                        "github_repo",
+                        "lead_id",
+                    ]
+                )
+
+                if integration:
+                    integration.github_repository = integration_repository
+
+                    if not integration_repository:
+                        integration.ai_enabled = False
+
+                    integration.save(
+                        update_fields=[
+                            "github_repository",
+                            "ai_enabled",
+                            "updated_at",
+                        ]
+                    )
+
+        except IntegrityError:
+            context.abort(
+                grpc.StatusCode.ALREADY_EXISTS,
+                "Project key already exists",
+            )
+
+        return tracker_pb2.UpdateProjectResponse(
+            project=self.project_to_proto(project)
+        )
+
+    def DeleteProject(self, request, context):
+        if not request.workspace_id:
+            context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT,
+                "workspace_id is required",
+            )
+
+        try:
+            project = Project.objects.get(
+                id=request.project_id,
+                workspace_id=request.workspace_id,
+            )
+        except Project.DoesNotExist:
+            context.abort(grpc.StatusCode.NOT_FOUND, "Project not found")
+        except ValidationError:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Invalid project ID")
+
+        with transaction.atomic():
+            project.delete()
+
+        return tracker_pb2.DeleteProjectResponse(success=True)
 
     def CreateTask(self, request, context):
         try:

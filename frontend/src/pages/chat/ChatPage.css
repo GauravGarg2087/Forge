@@ -152,6 +152,7 @@
 
 .chat-conversation-header {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 10px;
   padding: 12px 18px;
@@ -292,6 +293,7 @@
 
 .chat-compose {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 9px;
   padding: 12px 16px;

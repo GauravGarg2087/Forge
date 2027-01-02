@@ -39,6 +39,13 @@ type CreateProjectRequest struct {
 	GitHubRepo  string `json:"github_repo"`
 	LeadID      string `json:"lead_id"`
 }
+type UpdateProjectRequest struct {
+	Name        string `json:"name"`
+	Key         string `json:"key"`
+	Description string `json:"description"`
+	GitHubRepo  string `json:"github_repo"`
+	LeadID      string `json:"lead_id"`
+}
 type UpdateTaskRequest struct {
 	Title       *string `json:"title"`
 	Description *string `json:"description"`
@@ -325,19 +332,62 @@ func (g *Gateway) projectByIDHandler(w http.ResponseWriter, r *http.Request) {
 		g.projectMembershipHandler(w, r, parts[0])
 		return
 	}
-	if r.Method != http.MethodGet {
-		w.Header().Set("Allow", "GET")
+	if len(parts) != 1 || parts[0] == "" {
+		http.Error(w, "Invalid project ID", http.StatusBadRequest)
+		return
+	}
+	if r.Method != http.MethodGet && r.Method != http.MethodPatch && r.Method != http.MethodDelete {
+		w.Header().Set("Allow", "GET, PATCH, DELETE")
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	projectID := strings.TrimPrefix(r.URL.Path, "/projects/")
-	if projectID == "" || strings.Contains(projectID, "/") {
-		http.Error(w, "Invalid project ID", http.StatusBadRequest)
+	projectID := parts[0]
+	workspaceID := workspaceIDFromRequest(r)
+	if r.Method == http.MethodPatch || r.Method == http.MethodDelete {
+		workspaceRole, _ := r.Context().Value("workspace_role").(string)
+		if workspaceRole != "ADMIN" {
+			http.Error(w, "Workspace administrator permission required", http.StatusForbidden)
+			return
+		}
+	}
+	if r.Method == http.MethodDelete {
+		response, err := g.trackerClient.DeleteProject(r.Context(), &trackerv1.DeleteProjectRequest{ProjectId: projectID, WorkspaceId: workspaceID})
+		if err != nil {
+			http.Error(w, "Could not delete project: "+err.Error(), http.StatusNotFound)
+			return
+		}
+		if !response.GetSuccess() {
+			http.Error(w, "Could not delete project", http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if r.Method == http.MethodPatch {
+		var input UpdateProjectRequest
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32*1024)).Decode(&input); err != nil {
+			http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+			return
+		}
+		if strings.TrimSpace(input.Name) == "" || strings.TrimSpace(input.Key) == "" {
+			http.Error(w, "name and key are required", http.StatusBadRequest)
+			return
+		}
+		response, err := g.trackerClient.UpdateProject(r.Context(), &trackerv1.UpdateProjectRequest{
+			ProjectId: projectID, WorkspaceId: workspaceID, Name: input.Name, Key: input.Key,
+			Description: input.Description, GithubRepo: input.GitHubRepo, LeadId: input.LeadID,
+		})
+		if err != nil {
+			http.Error(w, "Could not update project: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(projectJSON(response.GetProject()))
 		return
 	}
 	response, err := g.trackerClient.GetProject(
 		r.Context(),
-		&trackerv1.GetProjectRequest{ProjectId: projectID, WorkspaceId: workspaceIDFromRequest(r)},
+		&trackerv1.GetProjectRequest{ProjectId: projectID, WorkspaceId: workspaceID},
 	)
 	if err != nil {
 		http.Error(w, "Could not fetch project: "+err.Error(), http.StatusNotFound)

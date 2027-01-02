@@ -50,6 +50,16 @@ class TrackerServiceStub(object):
                 request_serializer=tracker_dot_v1_dot_tracker__pb2.GetProjectRequest.SerializeToString,
                 response_deserializer=tracker_dot_v1_dot_tracker__pb2.GetProjectResponse.FromString,
                 _registered_method=True)
+        self.UpdateProject = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/UpdateProject',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.UpdateProjectRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.UpdateProjectResponse.FromString,
+                _registered_method=True)
+        self.DeleteProject = channel.unary_unary(
+                '/forge.tracker.v1.TrackerService/DeleteProject',
+                request_serializer=tracker_dot_v1_dot_tracker__pb2.DeleteProjectRequest.SerializeToString,
+                response_deserializer=tracker_dot_v1_dot_tracker__pb2.DeleteProjectResponse.FromString,
+                _registered_method=True)
         self.CreateTask = channel.unary_unary(
                 '/forge.tracker.v1.TrackerService/CreateTask',
                 request_serializer=tracker_dot_v1_dot_tracker__pb2.CreateTaskRequest.SerializeToString,
@@ -154,6 +164,18 @@ class TrackerServiceServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def GetProject(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UpdateProject(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def DeleteProject(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -278,6 +300,16 @@ def add_TrackerServiceServicer_to_server(servicer, server):
                     servicer.GetProject,
                     request_deserializer=tracker_dot_v1_dot_tracker__pb2.GetProjectRequest.FromString,
                     response_serializer=tracker_dot_v1_dot_tracker__pb2.GetProjectResponse.SerializeToString,
+            ),
+            'UpdateProject': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateProject,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.UpdateProjectRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.UpdateProjectResponse.SerializeToString,
+            ),
+            'DeleteProject': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteProject,
+                    request_deserializer=tracker_dot_v1_dot_tracker__pb2.DeleteProjectRequest.FromString,
+                    response_serializer=tracker_dot_v1_dot_tracker__pb2.DeleteProjectResponse.SerializeToString,
             ),
             'CreateTask': grpc.unary_unary_rpc_method_handler(
                     servicer.CreateTask,
@@ -447,6 +479,60 @@ class TrackerService(object):
             '/forge.tracker.v1.TrackerService/GetProject',
             tracker_dot_v1_dot_tracker__pb2.GetProjectRequest.SerializeToString,
             tracker_dot_v1_dot_tracker__pb2.GetProjectResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpdateProject(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/UpdateProject',
+            tracker_dot_v1_dot_tracker__pb2.UpdateProjectRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.UpdateProjectResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DeleteProject(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forge.tracker.v1.TrackerService/DeleteProject',
+            tracker_dot_v1_dot_tracker__pb2.DeleteProjectRequest.SerializeToString,
+            tracker_dot_v1_dot_tracker__pb2.DeleteProjectResponse.FromString,
             options,
             channel_credentials,
             insecure,

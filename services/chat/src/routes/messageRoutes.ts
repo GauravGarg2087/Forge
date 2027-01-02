@@ -30,7 +30,7 @@ router.post("/:channelId/messages", async (req, res) => {
                                  WHERE cm.channel_id = $1::uuid
                                      AND cm.member_id = $2::varchar
                                      AND c.workspace_id = $4
-                                     AND (c.type <> 'GROUP' OR c.send_policy = 'EVERYONE'
+                                     AND (c.type <> 'GROUP' OR COALESCE(c.send_policy, 'EVERYONE') = 'EVERYONE'
                                                 OR EXISTS (SELECT 1 FROM channel_group_admins ga
                                                                      WHERE ga.channel_id = c.id AND ga.member_id = $2::varchar))
              )
@@ -68,7 +68,7 @@ router.patch("/:channelId/messages/:messageId", async (req, res) => {
              WHERE m.id = $2::uuid AND m.channel_id = $3::uuid AND c.id = m.channel_id
                AND c.workspace_id = $4 AND cm.member_id = $5 AND m.sender_id = $5
                AND m.deleted_at IS NULL
-               AND (c.type <> 'GROUP' OR c.send_policy = 'EVERYONE'
+               AND (c.type <> 'GROUP' OR COALESCE(c.send_policy, 'EVERYONE') = 'EVERYONE'
                     OR EXISTS (SELECT 1 FROM channel_group_admins ga
                                WHERE ga.channel_id = c.id AND ga.member_id = $5))
              RETURNING m.id, m.channel_id, m.sender_id, m.content, m.created_at, m.updated_at, m.deleted_at`,

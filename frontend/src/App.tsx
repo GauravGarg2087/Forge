@@ -9,6 +9,7 @@ import {
   List,
   Menu,
   MessageSquare,
+  Users,
   Plus,
   RefreshCw,
   Search,
@@ -23,6 +24,7 @@ import Input from './components/ui/Input'
 import Textarea from './components/ui/Textarea'
 import ProjectsPage from './pages/projects/ProjectsPage'
 import ChatPage from './pages/chat/ChatPage'
+import MembersPage from './pages/members/MembersPage'
 import TaskDetailsModal from './pages/tasks/TaskDetailsModal'
 import AuthPage from './pages/auth/AuthPage'
 import HomePage from './pages/home/HomePage'
@@ -58,12 +60,14 @@ const navigation = [
   { label: 'Projects', path: '/projects', icon: FolderKanban },
   { label: 'Tasks', path: '/tasks', icon: CheckSquare },
   { label: 'Chat', path: '/chat', icon: MessageSquare },
+  { label: 'Members', path: '/members', icon: Users },
 ]
 
 const pageDescriptions: Record<string, string> = {
   '/projects': 'Organize your engineering work into projects.',
   '/tasks': 'Track tasks, ownership and progress.',
   '/chat': 'Communicate with your project team.',
+  '/members': 'See who belongs to your workspace.',
   '/settings': 'Manage your workspace preferences.',
 }
 
@@ -1338,6 +1342,7 @@ function AppLayout({ account, onAccountUpdated, onLogout }: {
             <Route path="/projects/:projectId" element={selectedWorkspace ? <ProjectsPage /> : <WorkspaceRequired />} />
             <Route path="/tasks" element={selectedWorkspace ? <TasksPage accountId={account.id} workspaceRole={selectedWorkspace.role} /> : <WorkspaceRequired />} />
             <Route path="/chat" element={selectedWorkspace ? <ChatPage memberId={account.id} /> : <WorkspaceRequired />} />
+            <Route path="/members" element={selectedWorkspace ? <MembersPage workspaceId={selectedWorkspace.id} workspaceName={selectedWorkspace.name} /> : <WorkspaceRequired />} />
             <Route path="/settings" element={<PlaceholderPage />} />
             <Route path="/profiles/:memberId" element={<PublicProfilePage />} />
             <Route path="*" element={<NotFound />} />

@@ -250,7 +250,7 @@ export function setupWebSocketServer(server: Server): WebSocketServer {
                                                          WHERE cm.channel_id = $1::uuid
                                                              AND cm.member_id = $2::varchar
                                                              AND c.workspace_id = $4
-                                                             AND (c.type <> 'GROUP' OR c.send_policy = 'EVERYONE'
+                                                             AND (c.type <> 'GROUP' OR COALESCE(c.send_policy, 'EVERYONE') = 'EVERYONE'
                                                                         OR EXISTS (SELECT 1 FROM channel_group_admins ga
                                                                                              WHERE ga.channel_id = c.id AND ga.member_id = $2::varchar))
                          )

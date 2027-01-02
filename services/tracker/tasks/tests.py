@@ -2,7 +2,7 @@ from django.test import TestCase
 from datetime import date
 import os
 
-from tasks.models import Project, Task
+from tasks.models import Comment, Project, ProjectIntegration, ProjectMembership, Task
 from tracker.v1 import tracker_pb2
 from grpc_server import TrackerService
 
@@ -50,6 +50,55 @@ class ProjectServiceTests(TestCase):
 				),
 				TestContext(),
 			)
+
+	def test_update_project_changes_editable_fields(self):
+		project = Project.objects.create(name="Old name", key="OLD", workspace_id=Project.LEGACY_WORKSPACE_ID)
+		integration = ProjectIntegration.objects.create(project=project, github_repository="original-org/original-repo")
+		response = self.service.UpdateProject(
+			tracker_pb2.UpdateProjectRequest(
+				project_id=str(project.id), workspace_id=Project.LEGACY_WORKSPACE_ID,
+				name="New name", key="NEW", description="Updated details",
+				github_repo="https://github.com/example/new.git", lead_id="FRG-LEAD",
+			),
+			None,
+		)
+		project.refresh_from_db()
+		self.assertEqual(response.project.name, "New name")
+		self.assertEqual(project.key, "NEW")
+		self.assertEqual(project.description, "Updated details")
+		self.assertEqual(project.github_repo, "https://github.com/example/new.git")
+		self.assertEqual(project.lead_id, "FRG-LEAD")
+		integration.refresh_from_db()
+		self.assertEqual(integration.github_repository, "example/new")
+
+	def test_delete_project_cascades_project_records(self):
+		project = Project.objects.create(name="Delete me", key="DELETE", workspace_id=Project.LEGACY_WORKSPACE_ID)
+		task = Task.objects.create(project=project, task_key="DELETE-1", title="Dependent task")
+		Comment.objects.create(task=task, member_id="FRG-TEST", content="Dependent comment")
+		ProjectMembership.objects.create(project=project, member_id="FRG-ADMIN", role="PROJECT_ADMIN")
+
+		response = self.service.DeleteProject(
+			tracker_pb2.DeleteProjectRequest(project_id=str(project.id), workspace_id=Project.LEGACY_WORKSPACE_ID),
+			None,
+		)
+
+		self.assertTrue(response.success)
+		self.assertFalse(Project.objects.filter(id=project.id).exists())
+		self.assertFalse(Task.objects.filter(id=task.id).exists())
+		self.assertFalse(Comment.objects.filter(task_id=task.id).exists())
+		self.assertFalse(ProjectMembership.objects.filter(project_id=project.id).exists())
+
+	def test_delete_project_is_workspace_scoped(self):
+		project = Project.objects.create(name="Private", key="PRIVATE", workspace_id="workspace-one")
+		class TestContext:
+			def abort(self, code, details):
+				raise LookupError(details)
+		with self.assertRaisesRegex(LookupError, "Project not found"):
+			self.service.DeleteProject(
+				tracker_pb2.DeleteProjectRequest(project_id=str(project.id), workspace_id="workspace-two"),
+				TestContext(),
+			)
+		self.assertTrue(Project.objects.filter(id=project.id).exists())
 
 	def test_task_update_sets_and_clears_assignment_and_due_date(self):
 		project = Project.objects.create(name="Forge", key="FORGE")

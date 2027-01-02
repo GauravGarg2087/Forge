@@ -164,8 +164,17 @@
   align-items: flex-start;
 }
 
+.project-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
 .project-detail-intro .project-status {
-  margin-top: 14px;
+  margin-top: 0;
 }
 
 .project-detail-grid {

@@ -269,6 +269,7 @@ function ChatPage({ memberId }: { memberId: string }) {
   }
 
   const isGroupAdmin = Boolean(selectedChannel?.admins?.includes(memberId))
+  const canSend = !selectedChannel || selectedChannel.type !== 'GROUP' || (selectedChannel.send_policy ?? 'EVERYONE') === 'EVERYONE' || isGroupAdmin
 
   async function addGroupMember(member: ChatDirectoryMember) {
     if (!selectedChannel) return
@@ -385,15 +386,19 @@ function ChatPage({ memberId }: { memberId: string }) {
                 <div ref={endOfMessagesRef} />
               </div>
               {messageError && <p className="chat-message-error" role="alert">{messageError}</p>}
-              <form className="chat-compose" onSubmit={(event) => void handleSend(event)}>
-                <input
-                  aria-label="Write a message"
-                  placeholder="Write a message..."
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                />
-                <Button size="sm" type="submit" disabled={!draft.trim() || sending} aria-label="Send message"><Send size={16} /></Button>
-              </form>
+              {canSend ? (
+                <form className="chat-compose" onSubmit={(event) => void handleSend(event)}>
+                  <input
+                    aria-label="Write a message"
+                    placeholder="Write a message..."
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                  />
+                  <Button size="sm" type="submit" disabled={!draft.trim() || sending} aria-label="Send message"><Send size={16} /></Button>
+                </form>
+              ) : (
+                <p className="chat-message-error" role="status">Only group administrators can send messages in this group.</p>
+              )}
             </>
           ) : (
             <div className="chat-no-selection">

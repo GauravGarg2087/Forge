@@ -99,7 +99,7 @@ export async function authenticate(
             }
             const membersPayload: unknown = await membersResponse.json();
             const workspaceMembers = typeof membersPayload === "object" && membersPayload !== null && "members" in membersPayload && Array.isArray(membersPayload.members)
-                ? membersPayload.members.filter((member: unknown) => typeof member === "object" && member !== null && "id" in member && typeof member.id === "string" && "email" in member && typeof member.email === "string" && "name" in member && typeof member.name === "string") as { id: string; email: string; name: string; avatar_url?: string }[]
+                ? membersPayload.members.filter((member: unknown) => typeof member === "object" && member !== null && "id" in member && typeof member.id === "string" && "name" in member && typeof member.name === "string") as { id: string; email?: string; name: string; avatar_url?: string }[]
                 : [];
             const workspaceMemberIds = workspaceMembers.map((member) => member.id);
             for (const member of workspaceMembers) {
@@ -108,7 +108,7 @@ export async function authenticate(
                      VALUES($1,$2,$3,$4,TRUE)
                      ON CONFLICT(member_id) DO UPDATE SET email=EXCLUDED.email,name=EXCLUDED.name,
                         avatar_url=EXCLUDED.avatar_url,is_active=TRUE,updated_at=NOW()`,
-                    [member.id, member.email, member.name, member.avatar_url ?? ""],
+                    [member.id, member.email ?? "", member.name, member.avatar_url ?? ""],
                 );
             }
             req.workspaceMemberIds = new Set(workspaceMemberIds);

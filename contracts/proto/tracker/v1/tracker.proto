@@ -49,6 +49,29 @@ message GetProjectResponse {
   Project project = 1;
 }
 
+message UpdateProjectRequest {
+  string project_id = 1;
+  string workspace_id = 2;
+  string name = 3;
+  string key = 4;
+  string description = 5;
+  string github_repo = 6;
+  string lead_id = 7;
+}
+
+message UpdateProjectResponse {
+  Project project = 1;
+}
+
+message DeleteProjectRequest {
+  string project_id = 1;
+  string workspace_id = 2;
+}
+
+message DeleteProjectResponse {
+  bool success = 1;
+}
+
 // A task is a unit of work within a project.
 message Task {
   string id = 1;
@@ -316,6 +339,8 @@ service TrackerService {
   rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse);
   rpc CreateProject(CreateProjectRequest) returns (CreateProjectResponse);
   rpc GetProject(GetProjectRequest) returns (GetProjectResponse);
+  rpc UpdateProject(UpdateProjectRequest) returns (UpdateProjectResponse);
+  rpc DeleteProject(DeleteProjectRequest) returns (DeleteProjectResponse);
 
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
 

@@ -120,3 +120,18 @@ func TestTaskStateAndPriorityValidation(t *testing.T) {
 		t.Fatal("unsupported priority accepted")
 	}
 }
+
+func TestProjectMutationsRequireWorkspaceAdministrator(t *testing.T) {
+	gateway := &Gateway{}
+	for _, method := range []string{http.MethodPatch, http.MethodDelete} {
+		t.Run(method, func(t *testing.T) {
+			request := httptest.NewRequest(method, "/projects/project-1", nil)
+			request = request.WithContext(context.WithValue(request.Context(), "workspace_role", "MEMBER"))
+			response := httptest.NewRecorder()
+			gateway.projectByIDHandler(response, request)
+			if response.Code != http.StatusForbidden {
+				t.Fatalf("project %s for member returned status %d, want %d", method, response.Code, http.StatusForbidden)
+			}
+		})
+	}
+}
